@@ -39,11 +39,14 @@ class Migrations {
 	 */
 	public function init_migrations_on_request() {
 
-		// Do not initialize migrations during AJAX and cron requests.
-		if ( WP::is_doing_ajax() || wp_doing_cron() ) {
+		// Do not initialize migrations during AJAX requests.
+		if ( WP::is_doing_ajax() ) {
 			return;
 		}
 
+		// This runs on `admin_init`, which never fires during WP-Cron. Checking
+		// `wp_doing_cron()` here only skipped migrations on sites where another
+		// plugin defines the `DOING_CRON` constant globally.
 		$this->init_migrations();
 	}
 

@@ -34,15 +34,16 @@ class Options extends OptionsAbstract {
 
 		$description = sprintf(
 			wp_kses( /* translators: %1$s - URL to Mailjet.com site. */
-				__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mailjet</a> is a cloud-based email service platform that enables businesses to send marketing and transactional emails, offering features like email automation, real-time analytics, and responsive design templates. If you\'re just starting out, you can send up to 200 emails per day without a credit card.', 'wp-mail-smtp' ) .
+				UI::add_link_attributes( __( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mailjet</a> is a cloud-based email service platform that enables businesses to send marketing and transactional emails, offering features like email automation, real-time analytics, and responsive design templates. If you\'re just starting out, you can send up to 200 emails per day without a credit card.', 'wp-mail-smtp' ), [ '%1$s' => 'open_provider_site' ] ) .
 				'<br><br>' .
 				/* translators: %2$s - URL to wpmailsmtp.com doc. */
-				__( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mailjet documentation</a>.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mailjet documentation</a>.', 'wp-mail-smtp' ), [ '%2$s' => 'open_doc' ] ),
 				[
 					'strong' => true,
 					'br'     => true,
 					'a'      => [
 						'href'   => true,
+						'data-control' => true,
 						'rel'    => true,
 						'target' => true,
 					],
@@ -87,7 +88,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key"
 		     class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
@@ -118,7 +119,7 @@ class Options extends OptionsAbstract {
 					<?php
 					printf( /* translators: %s - link to get an API Key. */
 						esc_html__( 'Follow this link to get the API key from Mailjet: %s.', 'wp-mail-smtp' ),
-						'<a href="https://app.mailjet.com/account/apikeys" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://app.mailjet.com/account/apikeys" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'API Key Management', 'wp-mail-smtp' ) .
 						'</a>'
 					);
@@ -128,7 +129,7 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Secret Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-secret_key"
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-secret_key" data-sub-section="secret_key"
 		     class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-secret_key"><?php esc_html_e( 'Secret Key', 'wp-mail-smtp' ); ?></label>
@@ -159,7 +160,7 @@ class Options extends OptionsAbstract {
 					<?php
 					printf( /* translators: %s - link to get an API Key. */
 						esc_html__( 'Follow this link to get the Secret key from Mailjet: %s.', 'wp-mail-smtp' ),
-						'<a href="https://app.mailjet.com/account/apikeys" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://app.mailjet.com/account/apikeys" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'API Key Management', 'wp-mail-smtp' ) .
 						'</a>'
 					);

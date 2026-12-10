@@ -26,7 +26,26 @@ class Crypto {
 			return WPMS_CRYPTO_KEY;
 		}
 
-		$secret_key = apply_filters( 'wp_mail_smtp_helpers_crypto_get_secret_key', get_option( 'wp_mail_smtp_mail_key' ) );
+		/**
+		 * Filter the site the secret key is stored on.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param int|null $blog_id Site ID, or null for the current site.
+		 */
+		$blog_id = apply_filters( 'wp_mail_smtp_helpers_crypto_get_secret_key_blog_id', null );
+
+		/**
+		 * Filter the stored, base64-encoded secret key.
+		 *
+		 * @since 2.5.0
+		 *
+		 * @param string|false $secret_key Stored secret key, or false if there is none.
+		 */
+		$secret_key = apply_filters(
+			'wp_mail_smtp_helpers_crypto_get_secret_key',
+			$blog_id === null ? get_option( 'wp_mail_smtp_mail_key' ) : get_blog_option( $blog_id, 'wp_mail_smtp_mail_key' )
+		);
 
 		// If we already have the secret, send it back.
 		if ( false !== $secret_key ) {
@@ -41,7 +60,11 @@ class Crypto {
 				$secret_key = wp_generate_password( SODIUM_CRYPTO_SECRETBOX_KEYBYTES ); // phpcs:ignore PHPCompatibility.Constants.NewConstants.sodium_crypto_secretbox_keybytesFound
 			}
 
-			add_option( 'wp_mail_smtp_mail_key', base64_encode( $secret_key ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			if ( $blog_id === null ) {
+				add_option( 'wp_mail_smtp_mail_key', base64_encode( $secret_key ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			} else {
+				add_blog_option( $blog_id, 'wp_mail_smtp_mail_key', base64_encode( $secret_key ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			}
 
 			return $secret_key;
 		}

@@ -92,20 +92,11 @@ class SetupChecklist {
 			return;
 		}
 
-		$settings_import    = new SettingsImport();
-		$catalog            = new Catalog();
-		$this->promos       = new Promos();
-		$this->growth_tools = new GrowthTools( $catalog );
+		$this->build_checklist();
 
-		$detector = new CompletionDetector( $this->state, $settings_import );
-
-		$this->checklist = new Checklist(
-			new Config( $settings_import, $this->promos, $catalog, $detector ),
-			$detector
-		);
-		$this->page      = new Page( $this->checklist, $this->promos, $this->growth_tools );
-		$this->menu      = new Menu( $this->checklist, $this->state, $this->page );
-		$this->ajax      = new Ajax( $this->checklist, $this->state, $catalog );
+		$this->page = new Page( $this->checklist, $this->promos, $this->growth_tools );
+		$this->menu = new Menu( $this->checklist, $this->state, $this->page );
+		$this->ajax = new Ajax( $this->checklist, $this->state, new Catalog() );
 
 		$this->admin_hooks();
 	}
@@ -155,16 +146,16 @@ class SetupChecklist {
 	}
 
 	/**
-	 * Get the checklist model, or null when the orchestrator has not initialized the
-	 * admin-only object graph (a non-admin context, e.g. a REST request).
+	 * Get the checklist model, built on first use outside wp-admin.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Builds the model instead of returning null outside wp-admin.
 	 *
-	 * @return Checklist|null
+	 * @return Checklist
 	 */
-	public function get_checklist(): ?Checklist {
+	public function get_checklist(): Checklist {
 
-		return $this->checklist;
+		return $this->checklist ?? $this->build_checklist();
 	}
 
 	/**
@@ -177,6 +168,30 @@ class SetupChecklist {
 	public function get_state(): State {
 
 		return $this->state;
+	}
+
+	/**
+	 * Build the checklist model and the promo sources it reads.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return Checklist
+	 */
+	private function build_checklist(): Checklist {
+
+		$settings_import    = new SettingsImport();
+		$catalog            = new Catalog();
+		$this->promos       = new Promos();
+		$this->growth_tools = new GrowthTools( $catalog );
+
+		$detector = new CompletionDetector( $this->state, $settings_import );
+
+		$this->checklist = new Checklist(
+			new Config( $settings_import, $this->promos, $catalog, $detector ),
+			$detector
+		);
+
+		return $this->checklist;
 	}
 
 	/**

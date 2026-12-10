@@ -5,6 +5,7 @@ namespace WPMailSMTP\Admin\Pages;
 use WPMailSMTP\Admin\PageAbstract;
 use WPMailSMTP\ConnectionInterface;
 use WPMailSMTP\EmailSendingDebug;
+use WPMailSMTP\Helpers\EmailAddress;
 use WPMailSMTP\Integrations\EmailDetective\Client;
 use WPMailSMTP\Integrations\EmailDetective\TestState;
 use WPMailSMTP\TestEmail\TestEmail;
@@ -36,6 +37,13 @@ class EmailDetectiveTab extends PageAbstract {
 	 * @var int
 	 */
 	protected $priority = 60;
+
+	/**
+	 * Seconds of waiting after which the loading card says the test is taking longer than usual.
+	 *
+	 * @since 4.11.0
+	 */
+	private const SLOW_WAIT_SECONDS = 60;
 
 	/**
 	 * Link label of a tab.
@@ -105,6 +113,7 @@ class EmailDetectiveTab extends PageAbstract {
 				'nonce'      => wp_create_nonce( 'wp-mail-smtp-admin' ),
 				'started_at' => $state !== null ? (int) $state['started_at'] : 0,
 				'email'      => $state !== null && isset( $state['email'] ) ? (string) $state['email'] : '',
+				'slow_after' => self::SLOW_WAIT_SECONDS,
 				'strings'    => [
 					/* translators: %s - a formatted time, e.g. "2:45 pm". */
 					'come_back_at'      => __( 'You are sending requests too quickly. Please come back at %s and this page will pick up automatically.', 'wp-mail-smtp' ),
@@ -165,15 +174,19 @@ class EmailDetectiveTab extends PageAbstract {
 					</div>
 
 					<div class="wpms-email-detective-state" data-state="loading">
-						<?php $this->display_loading_state(); ?>
+						<?php $this->display_loading_state( $state ); ?>
 					</div>
 
 					<div class="wpms-email-detective-state" data-state="send_failed">
 						<?php $this->display_send_failed_state( $state ); ?>
 					</div>
 
+					<div class="wpms-email-detective-state" data-state="start_failed">
+						<?php $this->display_start_failed_state(); ?>
+					</div>
+
 					<div class="wpms-email-detective-state" data-state="not_delivered">
-						<?php $this->display_not_delivered_state( $state ); ?>
+						<?php $this->display_not_delivered_state( $state, $connection->get_mailer_slug() ); ?>
 					</div>
 
 					<div class="wpms-email-detective-state" data-state="lead_sent">
@@ -281,6 +294,24 @@ class EmailDetectiveTab extends PageAbstract {
 	}
 
 	/**
+	 * The Email Test tab URL, set to send a test through the primary connection on load.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string
+	 */
+	private static function email_test_url() {
+
+		return add_query_arg(
+			[
+				'tab'        => 'test',
+				'auto-start' => 1,
+			],
+			wp_mail_smtp()->get_admin()->get_admin_page_url( 'wp-mail-smtp-tools' )
+		);
+	}
+
+	/**
 	 * The empty state: no fully configured primary connection to send through.
 	 *
 	 * @since 4.10.0
@@ -296,7 +327,7 @@ class EmailDetectiveTab extends PageAbstract {
 						<?php esc_html_e( 'Email Detective needs a fully configured primary connection before it can send a deliverability test. Finish setting up your primary connection first.', 'wp-mail-smtp' ); ?>
 					</p>
 				</div>
-				<a href="<?php echo esc_url( $settings_url ); ?>" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange">
+				<a href="<?php echo esc_url( $settings_url ); ?>" data-control="configure_mailer" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange">
 					<?php esc_html_e( 'Finish Primary Connection Setup', 'wp-mail-smtp' ); ?>
 				</a>
 			</div>
@@ -321,15 +352,17 @@ class EmailDetectiveTab extends PageAbstract {
 		<form id="wpms-email-detective-start-form" class="wpms-email-detective-form" novalidate>
 			<div class="wpms-email-detective-form-row">
 				<input
-					type="email"
+					type="text"
+					inputmode="email"
+					pattern="[^@\s]+@[^@\s]+"
 					class="wpms-email-detective-input"
 					id="wpms-email-detective-email"
 					name="email"
-					value="<?php echo esc_attr( $email ); ?>"
+					value="<?php echo esc_attr( EmailAddress::punydecode_email( $email ) ); ?>"
 					aria-label="<?php esc_attr_e( 'Send the report to', 'wp-mail-smtp' ); ?>"
 					required
 				>
-				<button type="submit" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" id="wpms-email-detective-start">
+				<button type="submit" data-control="run_deliverability_test" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" id="wpms-email-detective-start">
 					<?php esc_html_e( 'Run a Deliverability Test', 'wp-mail-smtp' ); ?>
 				</button>
 			</div>
@@ -414,9 +447,13 @@ class EmailDetectiveTab extends PageAbstract {
 	 * The loading state, shown for both the `waiting` and `received` phases.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Added the $state parameter and the taking-longer-than-usual note.
+	 *
+	 * @param array|null $state The in-flight test state, if any.
 	 */
-	private function display_loading_state() {
+	private function display_loading_state( $state ) {
 
+		$is_slow = is_array( $state ) && ( time() - (int) $state['started_at'] ) > self::SLOW_WAIT_SECONDS;
 		?>
 		<div class="wpms-email-detective-spinner" aria-hidden="true">
 			<span class="wpms-email-detective-spinner__glyph wpms:icon-[fa6-solid--hourglass]"></span>
@@ -426,8 +463,11 @@ class EmailDetectiveTab extends PageAbstract {
 		<p class="wpms-email-detective-state__body">
 			<?php esc_html_e( 'Your test email is on its way. We\'re watching how the receiving server treats it and putting your report together.', 'wp-mail-smtp' ); ?>
 		</p>
-		<p class="wpms-email-detective-state__note">
+		<p class="wpms-email-detective-state__note" id="wpms-email-detective-waiting-note"<?php echo $is_slow ? ' hidden' : ''; ?>>
 			<?php esc_html_e( 'This usually takes less than a minute.', 'wp-mail-smtp' ); ?>
+		</p>
+		<p class="wpms-email-detective-state__note" id="wpms-email-detective-waiting-note-slow"<?php echo $is_slow ? '' : ' hidden'; ?>>
+			<?php esc_html_e( 'This is taking longer than usual. Most emails arrive within a few minutes.', 'wp-mail-smtp' ); ?>
 		</p>
 		<button type="button" class="wpms-email-detective-reset-link" id="wpms-email-detective-cancel">
 			<?php esc_html_e( 'Cancel', 'wp-mail-smtp' ); ?>
@@ -453,7 +493,8 @@ class EmailDetectiveTab extends PageAbstract {
 	}
 
 	/**
-	 * The send-failed state: the captured local send error, plus a retry.
+	 * The send-failed state: the captured local send error, a way to the Email
+	 * Test tab to fix sending, plus a retry.
 	 *
 	 * @since 4.10.0
 	 *
@@ -462,29 +503,50 @@ class EmailDetectiveTab extends PageAbstract {
 	private function display_send_failed_state( $state ) {
 
 		$send_error = is_array( $state ) && isset( $state['send_error'] ) ? (string) $state['send_error'] : '';
-		$docs_url   = wp_mail_smtp()->get_utm_url(
-			'https://wpmailsmtp.com/docs/a-complete-guide-to-wp-mail-smtp-mailers/',
-			[
-				'medium'  => 'email-detective',
-				'content' => 'Send failed - mailer docs',
-			]
-		);
 
 		$this->display_icon_badge( 'error' );
 		?>
 		<h3 class="wpms-email-detective-state__title"><?php esc_html_e( 'The Test Email Couldn\'t Be Sent', 'wp-mail-smtp' ); ?></h3>
 		<p class="wpms-email-detective-state__body">
-			<?php esc_html_e( 'Your primary connection returned an error before Email Detective could run the check. Here\'s what your site reported:', 'wp-mail-smtp' ); ?>
+			<?php esc_html_e( 'Email Detective needs your site to send email first. Your primary connection returned this error:', 'wp-mail-smtp' ); ?>
 		</p>
 		<div class="notice notice-error inline wpms-email-detective-notice">
 			<p>
 				<span class="wpms-email-detective-send-error" id="wpms-email-detective-send-error"><?php echo esc_html( $send_error ); ?></span>
-				<a href="<?php echo esc_url( $docs_url ); ?>" target="_blank" rel="noopener noreferrer">
-					<?php esc_html_e( 'Read the mailer setup guide', 'wp-mail-smtp' ); ?>
-				</a>
 			</p>
 		</div>
-		<button type="button" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-light-grey" id="wpms-email-detective-retry-send">
+		<p class="wpms-email-detective-state__body">
+			<?php esc_html_e( 'Fix sending on the Email Test tab, then come back to run Email Detective.', 'wp-mail-smtp' ); ?>
+		</p>
+		<a href="<?php echo esc_url( self::email_test_url() ); ?>" data-control="send_test_email" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" id="wpms-email-detective-go-to-test">
+			<?php esc_html_e( 'Go to Email Test', 'wp-mail-smtp' ); ?>
+		</a>
+		<button type="button" data-control="run_deliverability_test" class="wpms-email-detective-reset-link" id="wpms-email-detective-retry-send">
+			<?php esc_html_e( 'Retry Test Email', 'wp-mail-smtp' ); ?>
+		</button>
+		<?php
+	}
+
+	/**
+	 * The start-failed state: the start request never came back, so the send never finished.
+	 *
+	 * @since 4.11.0
+	 */
+	private function display_start_failed_state() {
+
+		$this->display_icon_badge( 'error' );
+		?>
+		<h3 class="wpms-email-detective-state__title"><?php esc_html_e( 'The Test Email Didn\'t Finish Sending', 'wp-mail-smtp' ); ?></h3>
+		<p class="wpms-email-detective-state__body">
+			<?php esc_html_e( 'Your site didn\'t finish sending the test email. This usually means the mail server is slow or unreachable.', 'wp-mail-smtp' ); ?>
+		</p>
+		<p class="wpms-email-detective-state__body">
+			<?php esc_html_e( 'Fix sending on the Email Test tab, then come back to run Email Detective.', 'wp-mail-smtp' ); ?>
+		</p>
+		<a href="<?php echo esc_url( self::email_test_url() ); ?>" data-control="send_test_email" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange">
+			<?php esc_html_e( 'Go to Email Test', 'wp-mail-smtp' ); ?>
+		</a>
+		<button type="button" data-control="run_deliverability_test" class="wpms-email-detective-reset-link" id="wpms-email-detective-start-retry">
 			<?php esc_html_e( 'Retry Test Email', 'wp-mail-smtp' ); ?>
 		</button>
 		<?php
@@ -494,12 +556,15 @@ class EmailDetectiveTab extends PageAbstract {
 	 * The not-delivered state: the send succeeded locally but never arrived.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Added the $mailer_slug parameter and the provider sending-log hint.
 	 *
-	 * @param array|null $state The in-flight test state, if any.
+	 * @param array|null $state       The in-flight test state, if any.
+	 * @param string     $mailer_slug The primary connection's mailer slug.
 	 */
-	private function display_not_delivered_state( $state ) {
+	private function display_not_delivered_state( $state, $mailer_slug ) {
 
-		$report_url = is_array( $state ) && isset( $state['report_url'] ) ? (string) $state['report_url'] : '';
+		$report_url    = is_array( $state ) && isset( $state['report_url'] ) ? (string) $state['report_url'] : '';
+		$is_api_mailer = ! in_array( $mailer_slug, [ 'smtp', 'mail', 'pepipost' ], true );
 
 		$this->display_icon_badge( 'error' );
 		?>
@@ -507,7 +572,12 @@ class EmailDetectiveTab extends PageAbstract {
 		<p class="wpms-email-detective-state__body">
 			<?php esc_html_e( 'Your site sent the test email, but Email Detective never received it. That usually points to a deliverability problem worth fixing. The report page has the same verdict and what to try next.', 'wp-mail-smtp' ); ?>
 		</p>
-		<a href="<?php echo esc_url( $report_url ); ?>" id="wpms-email-detective-report-link-not-delivered" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-light-grey" target="_blank" rel="noopener noreferrer">
+		<?php if ( $is_api_mailer ) : ?>
+			<p class="wpms-email-detective-state__body" id="wpms-email-detective-provider-log-hint">
+				<?php esc_html_e( 'Your provider accepted the email but didn\'t deliver it. Check its sending log for this message.', 'wp-mail-smtp' ); ?>
+			</p>
+		<?php endif; ?>
+		<a href="<?php echo esc_url( $report_url ); ?>" id="wpms-email-detective-report-link-not-delivered" data-control="open_deliverability_report" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-light-grey" target="_blank" rel="noopener noreferrer">
 			<?php esc_html_e( 'View the Report Page', 'wp-mail-smtp' ); ?>
 		</a>
 		<?php
@@ -580,7 +650,7 @@ class EmailDetectiveTab extends PageAbstract {
 			);
 			?>
 		</p>
-		<a href="<?php echo esc_url( $report_url ); ?>" id="wpms-email-detective-report-link-unlocked" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" target="_blank" rel="noopener noreferrer">
+		<a href="<?php echo esc_url( $report_url ); ?>" id="wpms-email-detective-report-link-unlocked" data-control="open_deliverability_report" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" target="_blank" rel="noopener noreferrer">
 			<?php esc_html_e( 'View Your Deliverability Report', 'wp-mail-smtp' ); ?>
 		</a>
 		<?php
@@ -611,7 +681,7 @@ class EmailDetectiveTab extends PageAbstract {
 		?>
 		<h3 class="wpms-email-detective-state__title" id="wpms-email-detective-unavailable-title"><?php esc_html_e( 'Email Detective Is Temporarily Unavailable', 'wp-mail-smtp' ); ?></h3>
 		<p class="wpms-email-detective-state__body" id="wpms-email-detective-unavailable-message"></p>
-		<button type="button" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-light-grey" id="wpms-email-detective-retry">
+		<button type="button" data-control="run_deliverability_test" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-light-grey" id="wpms-email-detective-retry">
 			<?php esc_html_e( 'Try Again', 'wp-mail-smtp' ); ?>
 		</button>
 		<?php
@@ -670,10 +740,10 @@ class EmailDetectiveTab extends PageAbstract {
 			);
 		}
 
-		$email = sanitize_email( wp_unslash( isset( $_POST['email'] ) ? $_POST['email'] : '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above via check_ajax_referer().
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified above via check_ajax_referer(); sanitize_email() wraps the value, which the sniff cannot see through the helper call.
+		$email = sanitize_email( (string) EmailAddress::get_valid_ascii_email( wp_unslash( $_POST['email'] ?? '' ) ) );
 
-		// sanitize_email() cleans but does not reject, so is_email() is the gate.
-		if ( empty( $email ) || ! is_email( $email ) ) {
+		if ( empty( $email ) ) {
 			wp_send_json_error(
 				[
 					'code'    => 'invalid_email',
@@ -983,6 +1053,9 @@ class EmailDetectiveTab extends PageAbstract {
 
 		$record  = EmailSendingDebug::get( $connection->get_id() );
 		$message = isset( $record['error_message'] ) ? (string) $record['error_message'] : '';
+
+		// Several mailers store the message HTML-escaped (esc_textarea), and both renders escape it again.
+		$message = html_entity_decode( $message, ENT_QUOTES, 'UTF-8' );
 
 		// 2000 is the API's own validation cap on this field.
 		return function_exists( 'mb_substr' ) ? mb_substr( $message, 0, 2000 ) : substr( $message, 0, 2000 );

@@ -129,7 +129,7 @@ class AboutTab extends PageAbstract {
 	protected function display_plugins() {
 
 		?>
-		<div class="wp-mail-smtp-admin-about-plugins">
+		<div class="wp-mail-smtp-admin-about-plugins" data-section="partner_plugins">
 			<div class="plugins-container">
 				<?php
 				foreach ( self::get_am_plugins() as $key => $plugin ) :
@@ -175,8 +175,16 @@ class AboutTab extends PageAbstract {
 										$go_to_class = ' go_to';
 									}
 									?>
+									<?php
+									$controls = [
+										'status-download' => 'install_partner_plugin',
+										'status-inactive' => 'activate_partner_plugin',
+									];
+									?>
 									<a href="<?php echo esc_url( $plugin['url'] ); ?>"
 										class="<?php echo esc_attr( $data['action_class'] . $go_to_class ); ?>"
+										<?php echo isset( $controls[ $data['status_class'] ] ) ? 'data-control="' . esc_attr( $controls[ $data['status_class'] ] ) . '"' : ''; ?>
+										data-prop-plugin="<?php echo esc_attr( $key ); ?>"
 										data-plugin="<?php echo esc_attr( $data['plugin_src'] ); ?>">
 										<?php echo esc_html( $data['action_text'] ); ?>
 									</a>

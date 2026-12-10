@@ -5,7 +5,7 @@
  * @since 4.10.0
  *
  * @var string $text Helper text. Empty renders the actions alone, at the trailing edge.
- * @var array  $cta  Button: label, url, style ('primary'|'secondary'), target_blank, arrow.
+ * @var array  $cta  Button: label, url, style ('primary'|'secondary'), target_blank, arrow, control.
  * @var string $chip Optional chip markup shown before the button, with its own leading glyph.
  */
 
@@ -31,6 +31,7 @@ $show_arrow = ! isset( $cta['arrow'] ) || (bool) $cta['arrow'];
 
 		<a href="<?php echo esc_url( $cta['url'] ); ?>"
 			class="wp-mail-smtp-btn wp-mail-smtp-btn-md <?php echo esc_attr( $btn_color ); ?> wpms-card__footer-cta"
+			<?php echo empty( $cta['control'] ) ? '' : 'data-control="' . esc_attr( $cta['control'] ) . '"'; ?>
 			<?php echo empty( $cta['target_blank'] ) ? '' : 'target="_blank" rel="noopener noreferrer"'; ?>>
 			<?php echo esc_html( $cta['label'] ); ?>
 			<?php if ( $show_arrow ) : ?>

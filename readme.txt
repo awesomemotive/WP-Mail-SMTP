@@ -2,8 +2,8 @@
 Contributors: wpforms, smub, capuderg
 Tags: smtp, email, gmail, outlook, brevo
 Requires at least: 5.5
-Tested up to: 7.1
-Stable tag: 4.10.5
+Tested up to: 7.2
+Stable tag: 4.11.0
 Requires PHP: 7.4
 License: GNU General Public License v3.0 or later
 
@@ -457,6 +457,27 @@ Privacy policy: [https://wpcode.com/privacy-policy/](https://wpcode.com/privacy-
 16. Smart Routing - Conditional logic for email sending (Pro)
 
 == Changelog ==
+
+= 4.11.0 - 2026-12-10 =
+- Added: AI assistants connected through the WordPress Abilities API can now send test emails and change settings.
+- Added: New Site Health check that warns when the WP Mail SMTP uploads directory is not writable.
+- Added: Support for email addresses with internationalized domain names (IDN), such as info@münchen.de.
+- Changed: Improved site performance by no longer checking the plugin's background tasks on every front-end page load.
+- Changed: The Dashboard Widget no longer runs an extra database query on every admin dashboard load.
+- Changed: Improved screen reader accessibility on the plugin admin pages and in the Setup Wizard.
+- Changed: Updated Action Scheduler library to 4.2.0.
+- Fixed: With the SMTP2GO, Mailgun, Elastic Email and Resend mailers, a sender, recipient or Reply-To name containing a double quote, comma or dot could produce a malformed address.
+- Fixed: The From Name could not be translated with WPML, so emails in other languages kept the default-language From Name.
+- Fixed: A fatal error could occur when another plugin replaced the WordPress mailer, and emails could bypass WP Mail SMTP in that case. The Email Test page now reports such a conflict.
+- Fixed: The Email Test page and the Setup Wizard showed no error when a test email failed before WP Mail SMTP could send it.
+- Fixed: When the domain check service was temporarily unavailable, the Email Test page showed a false deliverability warning with an empty error box and logged PHP warnings.
+- Fixed: On servers with OpenSSL 1.1, the SMTP connection check showed "unexpected response" instead of pointing to an encryption or certificate problem.
+- Fixed: Database updates after a plugin update did not run on sites where another plugin marks every request as a cron request.
+- Fixed: Some valid email addresses, such as long auto-generated ones, were rejected or skipped when sending emails.
+- Fixed: The notice shown after connecting Gmail came back on page refresh after being dismissed.
+- Fixed: Clicking SendLayer Quick Connect right after selecting the SendLayer mailer showed a "Leave site?" browser prompt.
+- Fixed: On Windows servers with an `open_basedir` restriction, the Upgrade to Pro menu item caused PHP warnings.
+- Fixed: PHP 8.6 showed deprecation notices from the bundled Guzzle library.
 
 = 4.10.5 - 2026-11-24 =
 - Changed: Improved input sanitization and output escaping across admin screens.

@@ -97,18 +97,22 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 
 			// Every state block is a permanent sibling toggled only by data-phase,
 			// so nothing re-creates what a previous run disabled or overwrote.
-			el.$retrySend = el.$wrap.find( '#wpms-email-detective-retry-send' );
+			el.$retrySend = el.$wrap.find( '#wpms-email-detective-retry-send, #wpms-email-detective-start-retry' );
 			state.unavailableTitle = el.$wrap.find( '#wpms-email-detective-unavailable-title' ).text();
 
 			app.events();
 
-			// PHP already rendered the current phase, so only these two resume anything.
-			var phase = el.$body.attr( 'data-phase' );
+			// PHP already rendered the current phase, so only these resume anything.
+			var resume = {
+				waiting: function() {
+					app.schedulePoll( 0 );
+				},
+				received: app.autoSubmitLead,
+				not_delivered: app.recheckDelivery // eslint-disable-line camelcase
+			}[ el.$body.attr( 'data-phase' ) ];
 
-			if ( phase === 'waiting' ) {
-				app.schedulePoll( 0 );
-			} else if ( phase === 'received' ) {
-				app.autoSubmitLead();
+			if ( resume ) {
+				resume();
 			}
 		},
 
@@ -125,7 +129,7 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 			el.$wrap.on( 'click', '#wpms-email-detective-reset', app.resetTest );
 			el.$wrap.on( 'click', '#wpms-email-detective-cancel', app.resetTest );
 			el.$wrap.on( 'click', '#wpms-email-detective-retry', app.retry );
-			el.$wrap.on( 'click', '#wpms-email-detective-retry-send', app.retrySend );
+			el.$wrap.on( 'click', '#wpms-email-detective-retry-send, #wpms-email-detective-start-retry', app.retrySend );
 		},
 
 		/**
@@ -168,7 +172,7 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 				el.$start.css( 'width', '' ).prop( 'disabled', false ).text( state.startLabel );
 			}
 
-			if ( phase === 'send_failed' && el.$retrySend && el.$retrySend.length ) {
+			if ( ( phase === 'send_failed' || phase === 'start_failed' ) && el.$retrySend && el.$retrySend.length ) {
 				el.$retrySend.prop( 'disabled', false );
 			}
 
@@ -353,7 +357,7 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 			} ).fail( function() {
 
 				$btn.css( 'width', '' ).prop( 'disabled', false ).text( originalLabel );
-				app.showStartError( $message, { data: { code: 'http_error', message: '' } } );
+				app.showStartFailed();
 			} );
 		},
 
@@ -385,9 +389,21 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 
 			state.startedAt = Math.floor( Date.now() / 1000 );
 			state.leadSubmitted = false;
+			app.updateWaitingNote( 0 );
 			app.schedulePoll( 0 );
 
 			return true;
+		},
+
+		/**
+		 * Show the start-failed state for a 'start' request that never came back.
+		 *
+		 * @since 4.11.0
+		 */
+		showStartFailed: function() {
+
+			app.stopPolling();
+			app.setPhase( 'start_failed' );
 		},
 
 		/**
@@ -505,10 +521,45 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 
 				var elapsed = Math.floor( Date.now() / 1000 ) - state.startedAt;
 
+				app.updateWaitingNote( elapsed );
 				app.schedulePoll( app.intervalForElapsed( elapsed ) );
 			} ).fail( function() {
 
 				app.handleError( 'status', { data: { code: 'http_error', message: '' } } );
+			} );
+		},
+
+		/**
+		 * Swap the loading card's note once the wait runs past the usual time.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param {number} elapsedSeconds Seconds since started_at.
+		 */
+		updateWaitingNote: function( elapsedSeconds ) {
+
+			var isSlow = elapsedSeconds > wp_mail_smtp_email_detective.slow_after;
+
+			$( '#wpms-email-detective-waiting-note' ).prop( 'hidden', isSlow );
+			$( '#wpms-email-detective-waiting-note-slow' ).prop( 'hidden', ! isSlow );
+		},
+
+		/**
+		 * One status check on a not-delivered reload; only a late arrival changes the card.
+		 *
+		 * @since 4.11.0
+		 */
+		recheckDelivery: function() {
+
+			app.request( 'status', {} ).done( function( response ) {
+
+				if ( ! response || ! response.success || response.data.phase !== 'received' ) {
+					return;
+				}
+
+				app.applyReportUrl( response.data.report_url );
+				app.setPhase( 'received' );
+				app.autoSubmitLead();
 			} );
 		},
 
@@ -823,7 +874,7 @@ var WPMailSmtpEmailDetective = window.WPMailSmtpEmailDetective || ( function( do
 				} ).fail( function() {
 
 					$btn.prop( 'disabled', false );
-					app.handleError( 'start', { data: { code: 'http_error', message: '' } } );
+					app.showStartFailed();
 				} );
 			} ).fail( function() {
 

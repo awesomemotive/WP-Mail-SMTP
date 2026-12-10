@@ -14,6 +14,13 @@ use WPMailSMTP\Uploads;
 class Attachments {
 
 	/**
+	 * Queued attachments directory, relative to the WPMailSMTP upload directory.
+	 *
+	 * @since 4.11.0
+	 */
+	private const UPLOADS_SUBDIR = 'queue_attachments';
+
+	/**
 	 * Process a list of file attachments.
 	 *
 	 * @since 4.0.0
@@ -104,33 +111,17 @@ class Attachments {
 	 */
 	private function store_file( $file_content ) {
 
-		$uploads_directory = $this->get_uploads_directory();
+		// Queued attachments are private and only read from disk, so the folder denies all web access.
+		$uploads_directory = Uploads::upload_dir( self::UPLOADS_SUBDIR, true, true );
 
 		if ( is_wp_error( $uploads_directory ) ) {
 			return false;
 		}
 
-		if ( ! is_dir( $uploads_directory ) ) {
-			wp_mkdir_p( $uploads_directory );
-
-			// Check if the .htaccess exists in the root upload directory, if not - create it.
-			Uploads::create_upload_dir_htaccess_file();
-
-			// Check if the index.html exists in the directories, if not - create them.
-			Uploads::create_index_html_file( Uploads::upload_dir()['path'] );
-			Uploads::create_index_html_file( $uploads_directory );
-
-			// Queued attachments are private and only read from disk, so the folder denies all web access.
-			Uploads::create_deny_htaccess_file( $uploads_directory );
-		}
+		$uploads_directory = trailingslashit( $uploads_directory['path'] );
 
 		// A fixed extension keeps attachment content from being executable; the original name and type travel with the email.
-		$filename          = wp_unique_filename( $uploads_directory, wp_generate_password( 32, false, false ) . '.tmp' );
-		$uploads_directory = trailingslashit( $uploads_directory );
-
-		if ( ! wp_is_writable( $uploads_directory ) ) {
-			return false;
-		}
+		$filename = wp_unique_filename( $uploads_directory, wp_generate_password( 32, false, false ) . '.tmp' );
 
 		$upload_path = $uploads_directory . $filename;
 
@@ -227,12 +218,12 @@ class Attachments {
 	 */
 	private function get_uploads_directory() {
 
-		$uploads_directory = Uploads::upload_dir();
+		$uploads_directory = Uploads::upload_dir( self::UPLOADS_SUBDIR, false );
 
 		if ( is_wp_error( $uploads_directory ) ) {
 			return $uploads_directory;
 		}
 
-		return trailingslashit( trailingslashit( $uploads_directory['path'] ) . 'queue_attachments' );
+		return trailingslashit( $uploads_directory['path'] );
 	}
 }

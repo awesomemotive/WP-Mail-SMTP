@@ -30,12 +30,19 @@ class Options extends OptionsAbstract {
 				'title'       => esc_html__( 'SendGrid', 'wp-mail-smtp' ),
 				'description' => sprintf(
 					wp_kses(
-						/* translators: %1$s - URL to sendgrid.com; %2$s - URL to Sendgrid documentation on wpmailsmtp.com */
-						__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">SendGrid</a> is a popular transactional email provider that sends more than 35 billion emails every month. If you\'re just starting out, the free plan allows you to send up to 100 emails each day without entering your credit card details.<br><br>To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">SendGrid documentation</a>.', 'wp-mail-smtp' ),
+						UI::add_link_attributes(
+							/* translators: %1$s - URL to sendgrid.com; %2$s - URL to Sendgrid documentation on wpmailsmtp.com. */
+							__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">SendGrid</a> is a popular transactional email provider that sends more than 35 billion emails every month. If you\'re just starting out, the free plan allows you to send up to 100 emails each day without entering your credit card details.<br><br>To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">SendGrid documentation</a>.', 'wp-mail-smtp' ),
+							[
+								'%1$s' => 'open_provider_site',
+								'%2$s' => 'open_doc',
+							]
+						),
 						[
 							'br' => [],
 							'a'  => [
 								'href'   => [],
+								'data-control' => [],
 								'rel'    => [],
 								'target' => [],
 							],
@@ -63,7 +70,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -93,7 +100,7 @@ class Options extends OptionsAbstract {
 					printf(
 						/* translators: %s - API key link. */
 						esc_html__( 'Follow this link to get an API Key from SendGrid: %s.', 'wp-mail-smtp' ),
-						'<a href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Create API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);
@@ -111,7 +118,7 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Sending Domain -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" data-sub-section="domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-domain"><?php esc_html_e( 'Sending Domain', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -126,11 +133,12 @@ class Options extends OptionsAbstract {
 					printf(
 						wp_kses(
 							/* translators: %s - URL to SendGrid documentation on wpmailsmtp.com */
-							__( 'Please input the sending domain/subdomain you configured in your SendGrid dashboard. More information can be found in our <a href="%s" target="_blank" rel="noopener noreferrer">SendGrid documentation</a>.', 'wp-mail-smtp' ),
+							UI::add_link_attributes( __( 'Please input the sending domain/subdomain you configured in your SendGrid dashboard. More information can be found in our <a href="%s" target="_blank" rel="noopener noreferrer">SendGrid documentation</a>.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 							[
 								'br' => [],
 								'a'  => [
 									'href'   => [],
+									'data-control' => [],
 									'rel'    => [],
 									'target' => [],
 								],

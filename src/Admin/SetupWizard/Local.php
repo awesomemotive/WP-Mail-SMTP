@@ -42,7 +42,7 @@ class Local {
 	 * traits cannot hold constants.
 	 *
 	 * @since      3.1.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 */
 	const STATS_OPTION_KEY = Stats::OPTION_KEY;
 
@@ -145,7 +145,7 @@ class Local {
 		}
 
 		wp_enqueue_script( 'wp-mail-smtp-vue-vendors', wp_mail_smtp()->assets_url . '/vue/js/chunk-vendors.min.js', [], WPMS_PLUGIN_VER, true );
-		wp_enqueue_script( 'wp-mail-smtp-vue-script', wp_mail_smtp()->assets_url . '/vue/js/wizard.min.js', [ 'wp-mail-smtp-vue-vendors' ], WPMS_PLUGIN_VER, true );
+		wp_enqueue_script( 'wp-mail-smtp-vue-script', wp_mail_smtp()->assets_url . '/vue/js/wizard.min.js', [ 'wp-mail-smtp-vue-vendors', 'wp-a11y' ], WPMS_PLUGIN_VER, true );
 
 		/**
 		 * Whether a license key is present, which the bundled wizard uses to
@@ -514,7 +514,7 @@ class Local {
 	 * No longer registered: the welcome step's start request records the run.
 	 *
 	 * @since      3.1.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 */
 	public function wizard_steps_started() {
 
@@ -1063,9 +1063,9 @@ class Local {
 			wp_send_json_error( esc_html__( 'You don\'t have the permission to perform this action.', 'wp-mail-smtp' ) );
 		}
 
-		$email = ! empty( $_POST['email'] ) ? filter_var( wp_unslash( $_POST['email'] ), FILTER_VALIDATE_EMAIL ) : '';
+		$email = ! empty( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 
-		if ( empty( $email ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			wp_send_json_error();
 		}
 
@@ -1200,12 +1200,12 @@ class Local {
 
 		if (
 			defined( $mailer_specific_constant_name ) &&
-			is_email( constant( $mailer_specific_constant_name ) )
+			WP::is_email( constant( $mailer_specific_constant_name ) )
 		) {
 			$to_email = constant( $mailer_specific_constant_name );
 		} elseif (
 			defined( 'WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT' ) &&
-			is_email( WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT )
+			WP::is_email( WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT )
 		) {
 			$to_email = WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT;
 		}

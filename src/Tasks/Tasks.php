@@ -9,6 +9,7 @@ use WPMailSMTP\Tasks\Queue\CleanupQueueTask;
 use WPMailSMTP\Tasks\Queue\ProcessQueueTask;
 use WPMailSMTP\Tasks\Queue\SendEnqueuedEmailTask;
 use WPMailSMTP\Tasks\Reports\SummaryEmailTask;
+use WPMailSMTP\WP;
 
 /**
  * Class Tasks manages the tasks queue and provides API to work with it.
@@ -53,7 +54,14 @@ class Tasks {
 		add_action( 'admin_menu', [ $this, 'admin_hide_as_menu' ], PHP_INT_MAX );
 		add_action( 'load-tools_page_action-scheduler', [ $this, 'restore_scheduled_actions_page_title' ] );
 
-		$is_usable = self::is_usable();
+		// The scheduled check queries the Action Scheduler table, slow on sites with many actions.
+		// Admin, cron and CLI requests keep tasks scheduled, so frontend, AJAX and REST requests run it once a day.
+		$can_schedule = self::is_usable() && (
+			WP::in_wp_admin() ||
+			wp_doing_cron() ||
+			( defined( 'WP_CLI' ) && WP_CLI ) ||
+			$this->claim_daily_frontend_check()
+		);
 
 		foreach ( $this->get_tasks() as $task ) {
 			if ( ! is_subclass_of( $task, '\WPMailSMTP\Tasks\Task' ) ) {
@@ -66,7 +74,7 @@ class Tasks {
 			// while reporting its migration as incomplete, so this is not gated below.
 			$new_task->hooks();
 
-			if ( $is_usable ) {
+			if ( $can_schedule ) {
 				$new_task->init();
 			}
 		}
@@ -76,6 +84,28 @@ class Tasks {
 
 		// Cancel tasks on plugin deactivation.
 		register_deactivation_hook( WPMS_PLUGIN_FILE, [ $this, 'cancel_all' ] );
+	}
+
+	/**
+	 * Whether this frontend, AJAX or REST request should run the daily scheduled check.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return bool
+	 */
+	private function claim_daily_frontend_check() {
+
+		$option    = 'wp_mail_smtp_tasks_frontend_check_time';
+		$last_time = (int) get_option( $option, 0 );
+
+		if ( time() - $last_time < DAY_IN_SECONDS ) {
+			return false;
+		}
+
+		// Autoloaded, so requests that skip the check cost no extra query.
+		update_option( $option, time(), true );
+
+		return true;
 	}
 
 	/**

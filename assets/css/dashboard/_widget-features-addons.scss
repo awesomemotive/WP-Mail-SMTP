@@ -29,5 +29,12 @@
 		color: var( --wpms-color-success );
 		font-size: $dashboard-font-size-s;
 		font-weight: 500;
+		text-decoration: none;
+
+		&:hover,
+		&:focus {
+			color: var( --wpms-color-success );
+			text-decoration: underline;
+		}
 	}
 }

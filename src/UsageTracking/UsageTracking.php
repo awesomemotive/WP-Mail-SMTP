@@ -2,6 +2,7 @@
 
 namespace WPMailSMTP\UsageTracking;
 
+use WPMailSMTP\Abilities\AbilityRegistrar;
 use WPMailSMTP\Admin\DomainChecker;
 use WPMailSMTP\Admin\Recommendations\RecommendedPlugins;
 use WPMailSMTP\Admin\SetupWizard\Stats as SetupWizardStats;
@@ -10,6 +11,7 @@ use WPMailSMTP\EmailSendingDebug;
 use WPMailSMTP\Helpers\Helpers;
 use WPMailSMTP\OptimizedEmailSending;
 use WPMailSMTP\Options;
+use WP_CLI;
 
 /**
  * Usage Tracker functionality to understand what's going on on client's sites.
@@ -49,6 +51,13 @@ class UsageTracking {
 	 * @var string
 	 */
 	private const LAST_TEST_EMAIL_OPTION = 'wp_mail_smtp_last_test_email_time';
+
+	/**
+	 * The General mail settings counted apart from the mailer's own settings.
+	 *
+	 * @since 4.11.0
+	 */
+	private const GENERAL_MAIL_SETTINGS = [ 'from_email', 'from_name', 'from_email_force', 'from_name_force', 'return_path' ];
 
 	/**
 	 * Whether Usage Tracking is enabled.
@@ -115,6 +124,12 @@ class UsageTracking {
 
 			add_action( 'admin_init', [ $this, 'track_admin_activity' ] );
 			add_action( 'wp_mail_smtp_test_email_send_after', [ $this, 'track_test_email' ] );
+			add_action( 'wp_mail_smtp_admin_pages_settings_tab_process_post_after', [ $this, 'track_general_settings_changes' ], 10, 2 );
+			add_action( 'wp_after_execute_ability', [ $this, 'track_ability_run' ] );
+
+			if ( defined( 'WP_CLI' ) && WP_CLI ) {
+				WP_CLI::add_hook( 'before_run_command', [ $this, 'track_cli_command' ] );
+			}
 
 			add_filter(
 				'wp_mail_smtp_tasks_get_tasks',
@@ -133,12 +148,15 @@ class UsageTracking {
 	 * Hooked to admin_init and gated to the plugin's own admin pages.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Also stamps Dashboard and Setup Checklist views.
 	 */
 	public function track_admin_activity() {
 
 		if ( ! wp_mail_smtp()->get_admin()->is_admin_page() ) {
 			return;
 		}
+
+		$this->track_page_views();
 
 		$last = (int) get_option( self::LAST_ADMIN_ACTIVITY_OPTION, 0 );
 
@@ -150,6 +168,44 @@ class UsageTracking {
 	}
 
 	/**
+	 * Stamp a view of the Dashboard or the Setup Checklist, at most once per calendar day.
+	 *
+	 * @since 4.11.0
+	 */
+	private function track_page_views() {
+
+		$slug = current( array_filter( [ 'dashboard', 'setup-checklist' ], [ wp_mail_smtp()->get_admin(), 'is_admin_page' ] ) );
+
+		if ( $slug === false ) {
+			return;
+		}
+
+		$stats = new UsageStats();
+		$group = str_replace( '-', '_', $slug ) . '_views';
+		$entry = wp_parse_args(
+			$stats->get_group( $group ),
+			[
+				'first' => time(),
+				'days'  => 0,
+			]
+		);
+
+		// Calendar days in the site timezone, so visits either side of midnight count twice.
+		if ( isset( $entry['last'] ) && wp_date( 'Y-m-d', $entry['last'] ) === wp_date( 'Y-m-d' ) ) {
+			return;
+		}
+
+		$stats->update_group(
+			$group,
+			[
+				'first' => (int) $entry['first'],
+				'last'  => time(),
+				'days'  => (int) $entry['days'] + 1,
+			]
+		);
+	}
+
+	/**
 	 * Stamp the last test email attempt, whatever its outcome.
 	 *
 	 * @since 4.10.0
@@ -157,6 +213,254 @@ class UsageTracking {
 	public function track_test_email() {
 
 		update_option( self::LAST_TEST_EMAIL_OPTION, time(), false );
+	}
+
+	/**
+	 * Count a mailer switch, a mailer settings update and a General mail settings update made on Settings > General.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array $options     Options as they were saved.
+	 * @param array $old_options Options as they were before the save.
+	 */
+	public function track_general_settings_changes( $options, $old_options ) {
+
+		$stats      = new UsageStats();
+		$mailer     = $options['mail']['mailer'] ?? '';
+		$old_mailer = $old_options['mail']['mailer'] ?? '';
+
+		if ( $mailer !== $old_mailer ) {
+			// Leaving the default mailer is the first setup, not a switch.
+			if ( ! in_array( $old_mailer, [ '', 'mail' ], true ) ) {
+				$stats->count( 'mailer_switch' );
+			}
+
+			// A switch rewrites settings on its own (Zoho sets From Email), so it counts nothing else.
+			return;
+		}
+
+		if ( $this->get_mailer_settings( $options, $mailer ) != $this->get_mailer_settings( $old_options, $mailer ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- Stored types vary ('1' and true).
+			$stats->count( 'mailer_settings' );
+		}
+
+		if ( $this->get_mail_settings( $options ) != $this->get_mail_settings( $old_options ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- Stored types vary ('1' and true).
+			$stats->count( 'mail_settings' );
+		}
+	}
+
+	/**
+	 * The From and Return Path settings the form let the admin edit.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array $options Plugin options.
+	 *
+	 * @return array
+	 */
+	private function get_mail_settings( $options ) {
+
+		return $this->without_empty( array_intersect_key( $options['mail'] ?? [], array_flip( self::GENERAL_MAIL_SETTINGS ) ) );
+	}
+
+	/**
+	 * Drop empty values at every depth, so a key the save adds as `false` matches one never stored.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array $values Settings.
+	 *
+	 * @return array
+	 */
+	private function without_empty( $values ) {
+
+		foreach ( $values as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$values[ $key ] = $this->without_empty( $value );
+			}
+
+			if ( empty( $values[ $key ] ) ) {
+				unset( $values[ $key ] );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * A mailer's own settings, without its OAuth wizard flag and empty values.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array  $options Plugin options.
+	 * @param string $mailer  Mailer slug.
+	 *
+	 * @return array
+	 */
+	private function get_mailer_settings( $options, $mailer ) {
+
+		// The default mailer has no settings of its own; its slug is the General group's.
+		if ( $mailer === 'mail' || ! is_array( $options[ $mailer ] ?? null ) ) {
+			return [];
+		}
+
+		// Every save resets the OAuth wizard flag; it is not a setting.
+		return $this->without_empty( array_diff_key( $options[ $mailer ], [ 'is_setup_wizard_auth' => true ] ) );
+	}
+
+	/**
+	 * Count a WP Mail SMTP WP-CLI command about to run.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array $args Positional arguments of the command about to run.
+	 */
+	public function track_cli_command( $args = [] ) {
+
+		if ( ( $args[0] ?? '' ) !== 'wp-mail-smtp' ) {
+			return;
+		}
+
+		// Walk the command tree directly: the runner's own lookup fires hooks other plugins listen to.
+		$cli_command = WP_CLI::get_root_command();
+		$path        = [];
+
+		while ( ! empty( $args ) && $cli_command->can_have_subcommands() ) {
+			$path[]      = $args[0];
+			$cli_command = $cli_command->find_subcommand( $args );
+
+			// An unknown subcommand fails before it runs.
+			if ( ! $cli_command ) {
+				return;
+			}
+		}
+
+		$command = implode( ' ', array_slice( $path, 1 ) );
+
+		if ( empty( $command ) ) {
+			return;
+		}
+
+		// `option` takes its action as an argument; only the fixed actions are kept.
+		if ( $command === 'option' && in_array( $args[0] ?? '', [ 'get', 'set', 'list' ], true ) ) {
+			$command .= ' ' . $args[0];
+		}
+
+		( new UsageStats() )->count( 'wpcli', $command );
+	}
+
+	/**
+	 * Count one of the plugin's abilities that ran without an error.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $ability The ability name, with its namespace.
+	 */
+	public function track_ability_run( $ability ) {
+
+		$prefix = AbilityRegistrar::ABILITY_NAMESPACE . '/';
+
+		if ( strpos( $ability, $prefix ) !== 0 ) {
+			return;
+		}
+
+		( new UsageStats() )->count( 'abilities', substr( $ability, strlen( $prefix ) ) );
+	}
+
+	/**
+	 * Page views, mailer changes, WP-CLI and Abilities use, as lifetime counts and stamps.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return array
+	 */
+	private function get_usage_stats_data() {
+
+		$keys = [
+			'dashboard_views'       => [
+				'first' => 'dashboard_first_viewed_time',
+				'last'  => 'dashboard_last_viewed_time',
+				'days'  => 'dashboard_view_days',
+			],
+			'setup_checklist_views' => [
+				'last' => 'setup_checklist_last_viewed_time',
+			],
+			'mailer_switch'         => [
+				'count' => 'mailer_switch_count',
+				'first' => 'mailer_first_switch_time',
+				'last'  => 'mailer_last_switch_time',
+			],
+			'mailer_settings'       => [
+				'count' => 'mailer_settings_update_count',
+				'first' => 'mailer_settings_first_update_time',
+				'last'  => 'mailer_settings_last_update_time',
+			],
+			'mail_settings'         => [
+				'count' => 'mail_settings_update_count',
+				'first' => 'mail_settings_first_update_time',
+				'last'  => 'mail_settings_last_update_time',
+			],
+			'wpcli'                 => [
+				'names' => 'wpcli_commands',
+				'count' => 'wpcli_run_count',
+				'first' => 'wpcli_first_run_time',
+				'last'  => 'wpcli_last_run_time',
+			],
+			'abilities'             => [
+				'names' => 'abilities_used',
+				'count' => 'abilities_run_count',
+				'first' => 'abilities_first_run_time',
+				'last'  => 'abilities_last_run_time',
+			],
+		];
+
+		$stats = new UsageStats();
+		$data  = [];
+
+		foreach ( $keys as $group => $fields ) {
+			$values = $stats->get_group( $group );
+
+			foreach ( $fields as $field => $key ) {
+				$value = $values[ $field ] ?? null;
+
+				if ( is_array( $value ) ) {
+					$value = implode( ',', $value );
+				}
+
+				$data[ 'wp_mail_smtp_' . $key ] = in_array( $field, [ 'count', 'first', 'last', 'days' ], true ) ? (int) $value : (string) $value;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Setup Checklist progress and dismissal.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return array
+	 */
+	private function get_setup_checklist_data() {
+
+		$setup_checklist = wp_mail_smtp()->get_setup_checklist();
+		$checklist       = $setup_checklist->get_checklist();
+		$state           = $setup_checklist->get_state();
+		$completed       = [];
+
+		foreach ( $checklist->get_sections() as $section ) {
+			foreach ( $section['items'] as $item ) {
+				if ( $item['complete'] ) {
+					$completed[] = $item['id'];
+				}
+			}
+		}
+
+		return [
+			'wp_mail_smtp_setup_checklist_completed_items' => implode( ',', $completed ),
+			'wp_mail_smtp_setup_checklist_progress'        => $checklist->get_progress()['percent'],
+			'wp_mail_smtp_setup_checklist_dismissed'       => $state->is_dismissed(),
+			'wp_mail_smtp_setup_checklist_progress_at_dismissal' => $state->is_dismissed() ? $state->get_progress_at_dismissal() : '',
+		];
 	}
 
 	/**
@@ -193,6 +497,8 @@ class UsageTracking {
 		$data = array_merge(
 			$this->get_required_data(),
 			$this->get_additional_data(),
+			$this->get_setup_checklist_data(),
+			$this->get_usage_stats_data(),
 			[
 				// Generic data (environment).
 				'mysql_version'                            => $wpdb->db_version(),

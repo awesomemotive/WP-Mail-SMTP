@@ -38,12 +38,19 @@ class Options extends OptionsAbstract {
 
 		$description = sprintf(
 			wp_kses(
-			/* translators: %1$s - URL to sendlayer.com; %2$s - URL to SendLayer documentation on wpmailsmtp.com. */
-				__( '<strong><a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer</a> is our #1 recommended mailer.</strong> It offers affordable pricing and is easy to set up, which makes it an excellent option for WordPress sites. With SendLayer, your domain will be authenticated so all your outgoing emails reach your customers\' inboxes. Our detailed <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> will walk you through the entire process, start to finish. <span class="wp-mail-smtp-text-blue wp-mail-smtp-text-italic">When you sign up for a free trial, you can send your first emails at no charge.</span>', 'wp-mail-smtp' ), // phpcs:ignore WordPress.WP.I18n.NoHtmlWrappedStrings
+				UI::add_link_attributes(
+				/* translators: %1$s - URL to sendlayer.com; %2$s - URL to SendLayer documentation on wpmailsmtp.com. */
+					__( '<strong><a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer</a> is our #1 recommended mailer.</strong> It offers affordable pricing and is easy to set up, which makes it an excellent option for WordPress sites. With SendLayer, your domain will be authenticated so all your outgoing emails reach your customers\' inboxes. Our detailed <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> will walk you through the entire process, start to finish. <span class="wp-mail-smtp-text-blue wp-mail-smtp-text-italic">When you sign up for a free trial, you can send your first emails at no charge.</span>', 'wp-mail-smtp' ),
+					[
+						'%1$s' => 'open_provider_site',
+						'%2$s' => 'open_doc',
+					]
+				), // phpcs:ignore WordPress.WP.I18n.NoHtmlWrappedStrings
 				[
 					'strong' => [],
 					'a'      => [
 						'href'   => [],
+						'data-control' => [],
 						'rel'    => [],
 						'target' => [],
 					],
@@ -96,7 +103,7 @@ class Options extends OptionsAbstract {
 		$is_new_additional = ! $this->connection->is_primary() && isset( $_GET['mode'] ) && $_GET['mode'] === 'new';
 		?>
 		<!-- Quick Connect -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-connect" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-sendlayer-connect wp-mail-smtp-clear"
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-connect" data-sub-section="quick_connect" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-sendlayer-connect wp-mail-smtp-clear"
 			<?php if ( $has_api_key ) : ?>
 				style="display: none;"
 			<?php endif; ?>>
@@ -105,7 +112,7 @@ class Options extends OptionsAbstract {
 					<p><?php esc_html_e( 'Please save this additional connection first to use Quick Connect or enter an API Key manually.', 'wp-mail-smtp' ); ?></p>
 				</div>
 			<?php endif; ?>
-			<button type="button" id="wp-mail-smtp-sendlayer-connect-btn" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange wp-mail-smtp-sendlayer-connect-btn"
+			<button type="button" id="wp-mail-smtp-sendlayer-connect-btn" data-control="authorize_mailer" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange wp-mail-smtp-sendlayer-connect-btn"
 				<?php disabled( $is_new_additional ); ?>>
 				<?php esc_html_e( 'Quick Connect', 'wp-mail-smtp' ); ?>
 				<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.5898 0C13.8086 0 14 0.191406 14 0.410156L13.9727 4.86719C13.9727 5.08594 13.8086 5.25 13.5898 5.25H12.6875V5.27734C12.4688 5.27734 12.2773 5.08594 12.2773 4.86719L12.3594 2.84375L12.3047 2.78906L4.67578 10.418C4.62109 10.4727 4.53906 10.5273 4.45703 10.5273C4.34766 10.5273 4.26562 10.4727 4.21094 10.418L3.58203 9.78906C3.52734 9.73438 3.47266 9.65234 3.47266 9.54297C3.47266 9.46094 3.52734 9.37891 3.58203 9.32422L11.2109 1.69531L11.1562 1.64062L9.13281 1.72266C8.91406 1.72266 8.75 1.53125 8.75 1.3125V0.410156C8.75 0.191406 8.91406 0.0273438 9.13281 0.0273438L13.5898 0ZM11.8125 7.875C12.0312 7.875 12.25 8.09375 12.25 8.3125V12.6875C12.25 13.4258 11.6484 14 10.9375 14H1.3125C0.574219 14 0 13.4258 0 12.6875V3.0625C0 2.35156 0.574219 1.75 1.3125 1.75H5.6875C5.90625 1.75 6.125 1.96875 6.125 2.1875V2.625C6.125 2.87109 5.90625 3.0625 5.6875 3.0625H1.47656C1.36719 3.0625 1.3125 3.14453 1.3125 3.22656V12.5234C1.3125 12.6328 1.36719 12.6875 1.47656 12.6875H10.7734C10.8555 12.6875 10.9375 12.6328 10.9375 12.5234V8.3125C10.9375 8.09375 11.1289 7.875 11.375 7.875H11.8125Z" fill="white"/></svg>
@@ -129,7 +136,7 @@ class Options extends OptionsAbstract {
 
 		<?php if ( $is_shared_domain && ! empty( $sender_domain ) ) : ?>
 			<!-- Domain (shown for quick connect shared domain accounts) -->
-			<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-setting-row-sendlayer-domain wp-mail-smtp-clear">
+			<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" data-sub-section="domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-setting-row-sendlayer-domain wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label">
 					<label><?php esc_html_e( 'Domain', 'wp-mail-smtp' ); ?></label>
 				</div>
@@ -147,11 +154,18 @@ class Options extends OptionsAbstract {
 						<?php
 						printf(
 							wp_kses(
-								/* translators: %1$s - URL to SendLayer app domains page; %2$s - URL to documentation about custom domains. */
-								__( 'You will need to register your own domain first on the <a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer dashboard</a> to change it here. Check our <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> on how to add a custom domain.', 'wp-mail-smtp' ),
+								UI::add_link_attributes(
+									/* translators: %1$s - URL to SendLayer app domains page; %2$s - URL to documentation about custom domains. */
+									__( 'You will need to register your own domain first on the <a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer dashboard</a> to change it here. Check our <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> on how to add a custom domain.', 'wp-mail-smtp' ),
+									[
+										'%1$s' => 'open_provider_dashboard',
+										'%2$s' => 'open_doc',
+									]
+								),
 								[
 									'a' => [
 										'href'   => [],
+										'data-control' => [],
 										'rel'    => [],
 										'target' => [],
 									],
@@ -169,7 +183,7 @@ class Options extends OptionsAbstract {
 		<?php endif; ?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key"
 			 class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear"
 			 <?php if ( ! $has_api_key && ! $is_new_additional ) : ?>
 				 style="display: none;"
@@ -197,6 +211,7 @@ class Options extends OptionsAbstract {
 
 					if ( $is_quick_connect ) {
 						$field_args['clear_text'] = esc_html__( 'Disconnect', 'wp-mail-smtp' );
+						$field_args['clear_control'] = 'disconnect_mailer';
 						$field_args['clear_url']  = wp_nonce_url( ( new ConnectionSettings( $this->connection ) )->get_admin_page_url(), 'sendlayer_quick_connect_disconnect', 'sendlayer_quick_connect_disconnect_nonce' );
 					}
 
@@ -208,7 +223,7 @@ class Options extends OptionsAbstract {
 					printf(
 						/* translators: %s - API key link. */
 						esc_html__( 'Follow this link to get an API Key from SendLayer: %s.', 'wp-mail-smtp' ),
-						'<a href="' . esc_url( $get_api_key_url ) . '" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="' . esc_url( $get_api_key_url ) . '" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);

@@ -6,7 +6,7 @@ namespace WPMailSMTP\Deprecated;
  * Deprecated geolocation helpers, kept so existing calls do not fail.
  *
  * @since      1.5.0
- * @deprecated {VERSION}
+ * @deprecated 4.10.1
  */
 class Geo {
 
@@ -14,7 +14,7 @@ class Geo {
 	 * Get the current site hostname.
 	 *
 	 * @since      1.5.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.1
 	 *
 	 * @return string
 	 */
@@ -29,7 +29,7 @@ class Geo {
 	 * Get the domain IP address.
 	 *
 	 * @since      1.5.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.1
 	 *
 	 * @param string $domain Domain name.
 	 *
@@ -46,7 +46,7 @@ class Geo {
 	 * Get the location coordinates by IP address.
 	 *
 	 * @since      1.5.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.1
 	 *
 	 * @param string $ip The IP address.
 	 *
@@ -63,7 +63,7 @@ class Geo {
 	 * Calculate the distance between two points.
 	 *
 	 * @since      1.5.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.1
 	 *
 	 * @param float  $lat1 Latitude of point 1 (in decimal degrees).
 	 * @param float  $lon1 Longitude of point 1 (in decimal degrees).
@@ -84,7 +84,7 @@ class Geo {
 	 * Get the user IP address.
 	 *
 	 * @since      3.11.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.1
 	 *
 	 * @return string
 	 */

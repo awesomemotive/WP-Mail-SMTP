@@ -2,6 +2,7 @@
 
 namespace WPMailSMTP\Admin\Pages;
 
+use WPMailSMTP\Abilities\AbstractWriteAbility;
 use WPMailSMTP\Admin\PageAbstract;
 use WPMailSMTP\Helpers\UI;
 use WPMailSMTP\OptimizedEmailSending;
@@ -72,7 +73,7 @@ class MiscTab extends PageAbstract {
 			</div>
 
 			<!-- Do not send -->
-			<div id="wp-mail-smtp-setting-row-do_not_send" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
+			<div id="wp-mail-smtp-setting-row-do_not_send" data-section="do_not_send" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label wp-mail-smtp-setting-label-with-tooltip">
 					<label for="wp-mail-smtp-setting-do_not_send">
 						<?php esc_html_e( 'Do Not Send', 'wp-mail-smtp' ); ?>
@@ -120,10 +121,11 @@ class MiscTab extends PageAbstract {
 						} else {
 							printf(
 								wp_kses( /* translators: %s - The URL to the constants support article. */
-									__( 'Please read this <a href="%s" target="_blank" rel="noopener noreferrer">support article</a> if you want to enable this option using constants.', 'wp-mail-smtp' ),
+									UI::add_link_attributes( __( 'Please read this <a href="%s" target="_blank" rel="noopener noreferrer">support article</a> if you want to enable this option using constants.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 									[
 										'a' => [
 											'href'   => [],
+											'data-control' => [],
 											'target' => [],
 											'rel'    => [],
 										],
@@ -272,7 +274,7 @@ class MiscTab extends PageAbstract {
 			<?php endif; ?>
 
 			<!-- Summary Report Email -->
-			<div id="wp-mail-smtp-setting-row-summary-report-email" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
+			<div id="wp-mail-smtp-setting-row-summary-report-email" data-section="summary_report_email" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label">
 					<label for="wp-mail-smtp-setting-summary-report-email">
 						<?php esc_html_e( 'Disable Email Summaries', 'wp-mail-smtp' ); ?>
@@ -304,12 +306,13 @@ class MiscTab extends PageAbstract {
 								[
 									'a' => [
 										'href' => [],
+										'data-control' => [],
 									],
 								]
 							);
 						} else {
 							printf(
-								'<a href="%1$s" target="_blank">%2$s</a>',
+								'<a data-control="preview_summary_email" href="%1$s" target="_blank">%2$s</a>',
 								esc_url( SummaryReportEmail::get_preview_link() ),
 								esc_html__( 'View Email Summary Example', 'wp-mail-smtp' )
 							);
@@ -324,7 +327,7 @@ class MiscTab extends PageAbstract {
 			</div>
 
 			<!-- Optimize email sending -->
-			<div id="wp-mail-smtp-setting-row-optimize-email-sending" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
+			<div id="wp-mail-smtp-setting-row-optimize-email-sending" data-section="optimize_email_sending" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label">
 					<label for="wp-mail-smtp-setting-optimize-email-sending">
 						<?php esc_html_e( 'Optimize Email Sending', 'wp-mail-smtp' ); ?>
@@ -345,10 +348,11 @@ class MiscTab extends PageAbstract {
 						<?php
 						printf(
 							wp_kses( /* translators: %1$s - Documentation URL. */
-								__( 'Send emails asynchronously, which will make pages with email requests load faster, but may delay email delivery by a minute or two. <a href="%1$s" target="_blank" rel="noopener noreferrer">Learn More</a>', 'wp-mail-smtp' ),
+								UI::add_link_attributes( __( 'Send emails asynchronously, which will make pages with email requests load faster, but may delay email delivery by a minute or two. <a href="%1$s" target="_blank" rel="noopener noreferrer">Learn More</a>', 'wp-mail-smtp' ), [ '%1$s' => 'open_doc' ] ),
 								[
 									'a' => [
 										'href'   => [],
+										'data-control' => [],
 										'rel'    => [],
 										'target' => [],
 									],
@@ -371,6 +375,38 @@ class MiscTab extends PageAbstract {
 
 			<!-- Rate limit -->
 			<?php $this->display_rate_limit_settings(); ?>
+
+			<?php if ( function_exists( 'wp_register_ability' ) ) : ?>
+				<!-- MCP write access -->
+				<div id="wp-mail-smtp-setting-row-ai_mcp_write_enabled" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
+					<div class="wp-mail-smtp-setting-label">
+						<label for="wp-mail-smtp-setting-ai_mcp_write_enabled">
+							<?php esc_html_e( 'Allow MCP Write Access', 'wp-mail-smtp' ); ?>
+						</label>
+					</div>
+					<div class="wp-mail-smtp-setting-field">
+						<?php
+						UI::toggle(
+							[
+								'name'     => 'wp-mail-smtp[general][ai_mcp_write_enabled]',
+								'id'       => 'wp-mail-smtp-setting-ai_mcp_write_enabled',
+								'value'    => 'true',
+								'checked'  => AbstractWriteAbility::is_write_enabled(),
+								'disabled' => $options->is_const_defined( 'general', 'ai_mcp_write_enabled' ),
+							]
+						);
+						?>
+						<p class="desc">
+							<?php echo esc_html( AiMcpTab::get_write_access_description() ); ?>
+						</p>
+						<?php if ( $options->is_const_defined( 'general', 'ai_mcp_write_enabled' ) ) : ?>
+							<p class="desc">
+								<?php echo wp_kses_post( $options->get_const_set_message( 'WPMS_AI_MCP_WRITE_ENABLED' ) ); ?>
+							</p>
+						<?php endif; ?>
+					</div>
+				</div>
+			<?php endif; ?>
 
 			<!-- Uninstall -->
 			<div id="wp-mail-smtp-setting-row-uninstall" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
@@ -496,7 +532,7 @@ class MiscTab extends PageAbstract {
 	 *
 	 * @param array $data Tab data specific for the plugin ($_POST).
 	 */
-	public function process_post( $data ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
+	public function process_post( $data ) { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh, Generic.Metrics.CyclomaticComplexity.MaxExceeded
 
 		$options = Options::init();
 
@@ -512,6 +548,9 @@ class MiscTab extends PageAbstract {
 		}
 		if ( empty( $data['general']['dashboard_widget_hidden'] ) ) {
 			$data['general']['dashboard_widget_hidden'] = false;
+		}
+		if ( function_exists( 'wp_register_ability' ) && empty( $data['general']['ai_mcp_write_enabled'] ) && ! $options->is_const_defined( 'general', 'ai_mcp_write_enabled' ) ) {
+			$data['general']['ai_mcp_write_enabled'] = false;
 		}
 		if ( empty( $data['general']['uninstall'] ) ) {
 			$data['general']['uninstall'] = false;

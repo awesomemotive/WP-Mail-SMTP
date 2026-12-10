@@ -163,7 +163,7 @@ window.WPMailSMTPDashboard = window.WPMailSMTPDashboard || ( function( document,
 
 			const $button = $( event.currentTarget );
 			const $card = $button.closest( app.selectors.noticeCard );
-			const cardId = $card.data( 'card' );
+			const cardId = $card.data( 'card-id' );
 
 			$button.prop( 'disabled', true );
 

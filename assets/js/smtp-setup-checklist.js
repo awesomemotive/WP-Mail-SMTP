@@ -127,6 +127,7 @@ const WPMailSMTPSetupChecklist = window.WPMailSMTPSetupChecklist || ( function( 
 					},
 					cancel: {
 						text: strings.cancel,
+						btnClass: 'btn-cancel',
 						keys: [ 'esc' ],
 					},
 				},
@@ -202,7 +203,7 @@ const WPMailSMTPSetupChecklist = window.WPMailSMTPSetupChecklist || ( function( 
 				action: 'wp_mail_smtp_setup_checklist_install_plugin',
 				nonce: wp_mail_smtp.nonce,
 				plugin: $link.attr( 'data-plugin' ) || '',
-				source: 'setup_checklist',
+				source: l10n.source || 'setup_checklist',
 			} )
 				.done( ( response ) => {
 					if ( ! response || ! response.success ) {

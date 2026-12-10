@@ -115,6 +115,7 @@ class Help {
 			'bool'  => '<bool>',
 			'email' => '<email>',
 			'enum'  => '<enum>',
+			'url'   => '<url>',
 		];
 
 		return $shapes[ $arg['type'] ] ?? '<string>';

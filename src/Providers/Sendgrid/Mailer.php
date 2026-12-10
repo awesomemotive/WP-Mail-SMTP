@@ -69,7 +69,7 @@ class Mailer extends MailerAbstract {
 	 */
 	public function set_from( $email, $name = '' ) {
 
-		if ( ! filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			return;
 		}
 
@@ -117,7 +117,7 @@ class Mailer extends MailerAbstract {
 				$addr   = isset( $email[0] ) ? $email[0] : false;
 				$name   = isset( $email[1] ) ? $email[1] : false;
 
-				if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+				if ( ! WP::is_email( $addr ) ) {
 					continue;
 				}
 
@@ -306,7 +306,7 @@ class Mailer extends MailerAbstract {
 			$addr = isset( $emails[0] ) ? $emails[0] : false;
 			$name = isset( $emails[1] ) ? $emails[1] : false;
 
-			if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+			if ( ! WP::is_email( $addr ) ) {
 				continue;
 			}
 

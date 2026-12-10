@@ -519,7 +519,7 @@ class Notifications {
 		}
 		?>
 
-		<div id="wp-mail-smtp-notifications">
+		<div id="wp-mail-smtp-notifications" data-section="notifications">
 
 			<div class="wp-mail-smtp-notifications-header">
 				<div class="wp-mail-smtp-notifications-bell">
@@ -532,15 +532,15 @@ class Notifications {
 			</div>
 
 			<div class="wp-mail-smtp-notifications-body">
-				<a class="dismiss" title="<?php echo esc_attr__( 'Dismiss this message', 'wp-mail-smtp' ); ?>"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a>
+				<a class="dismiss" data-control="dismiss_notification" title="<?php echo esc_attr__( 'Dismiss this message', 'wp-mail-smtp' ); ?>"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a>
 
 				<?php if ( count( $notifications ) > 1 ) : ?>
 					<div class="navigation">
-						<a class="prev">
+						<a class="prev" data-control="view_previous_notification">
 							<span class="screen-reader-text"><?php esc_attr_e( 'Previous message', 'wp-mail-smtp' ); ?></span>
 							<span aria-hidden="true">‹</span>
 						</a>
-						<a class="next">
+						<a class="next" data-control="view_next_notification">
 							<span class="screen-reader-text"><?php esc_attr_e( 'Next message', 'wp-mail-smtp' ); ?>"></span>
 							<span aria-hidden="true">›</span>
 						</a>

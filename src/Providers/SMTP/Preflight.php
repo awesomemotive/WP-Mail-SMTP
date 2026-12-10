@@ -843,6 +843,7 @@ class Preflight extends PreflightAbstract {
 	 * Matched on the stable OpenSSL identifier, never on the version-dependent prose.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Recognize OpenSSL 1.1 identifiers too.
 	 *
 	 * @param string $text Debug stream or error detail.
 	 *
@@ -850,21 +851,40 @@ class Preflight extends PreflightAbstract {
 	 */
 	private function classify_crypto( $text ) {
 
-		if ( strpos( $text, 'error:0A00010B' ) !== false ) {
+		if ( $this->has_ssl_error( $text, '10B' ) ) {
 			return $this->error( self::ENCRYPTION_MISMATCH, 'encryption' );
 		}
 
-		if ( strpos( $text, 'Peer certificate CN=' ) !== false && preg_match( '/error:0A[\dA-Fa-f]{6}/', $text ) !== 1 ) {
+		if ( strpos( $text, 'Peer certificate CN=' ) !== false && ! $this->has_ssl_error( $text ) ) {
 			return $this->error( self::TLS_HOSTNAME_MISMATCH, 'host' );
 		}
 
 		// Sites relax peer verification from `phpmailer_init` and send fine, and no form field
 		// can fix a server's certificate.
-		if ( strpos( $text, 'error:0A000086' ) !== false ) {
+		if ( $this->has_ssl_error( $text, '086' ) ) {
 			return $this->warning( self::TLS_CERT_INVALID );
 		}
 
 		return null;
+	}
+
+	/**
+	 * Whether the text carries an SSL library error, in OpenSSL 3 (`error:0A00010B`) or 1.1 (`error:1408F10B`) form.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $text   Debug stream or error detail.
+	 * @param string $reason Three-digit hex reason code, or empty for any SSL library error.
+	 *
+	 * @return bool
+	 */
+	private function has_ssl_error( $text, $reason = '' ) {
+
+		$pattern = $reason === ''
+			? '/error:(?:0A|14)[\dA-F]{6}\b/i'
+			: '/error:(?:0A000|14[\dA-F]{3})' . $reason . '\b/i';
+
+		return preg_match( $pattern, $text ) === 1;
 	}
 
 	/**

@@ -5,6 +5,7 @@
  * @since 4.10.0
  *
  * @var string $id             Widget identifier (e.g. `entries`, `payments`).
+ * @var string $section        Usage tracking section of the widget's controls.
  * @var string $variant        Widget variant; appended as the `wpms-dashboard-widget-{id}-{variant}` state class.
  * @var array  $extra_classes  Extra state classes for the card root, declared by the widget.
  * @var bool   $is_dismissible Whether to add the `wpms-dashboard-dismiss-container` class to the card root.
@@ -41,7 +42,7 @@ if ( ! empty( $is_dismissible ) ) {
 	$widget_classes[] = 'wpms-dashboard-dismiss-container';
 }
 ?>
-<div class="<?php echo esc_attr( implode( ' ', $widget_classes ) ); ?>" data-widget="<?php echo esc_attr( $id ); ?>">
+<div class="<?php echo esc_attr( implode( ' ', $widget_classes ) ); ?>" data-widget="<?php echo esc_attr( $id ); ?>" data-section="<?php echo esc_attr( $section ); ?>">
 	<?php // The version strip and the no-mailer prompt are bare cards in the design: no title, no controls, and so no title row. ?>
 	<?php if ( $has_head ) : ?>
 		<div class="wpms-card__head wpms-dashboard-widget-head">

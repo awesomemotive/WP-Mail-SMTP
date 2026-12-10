@@ -2,6 +2,8 @@
 
 namespace WPMailSMTP;
 
+use WPMailSMTP\Helpers\EmailAddress;
+
 /**
  * Class Processor modifies the behaviour of wp_mail() function.
  *
@@ -90,6 +92,7 @@ class Processor {
 	public function hooks() {
 
 		add_action( 'phpmailer_init', [ $this, 'phpmailer_init' ] );
+		add_filter( 'pre_wp_mail', [ $this, 'restore_mail_catcher' ], PHP_INT_MAX );
 
 		// High priority number tries to ensure our plugin code executes last and respects previous hooks, if not forced.
 		add_filter( 'wp_mail_from', [ $this, 'filter_mail_from_email' ], PHP_INT_MAX );
@@ -244,7 +247,7 @@ class Processor {
 	 *
 	 * @since      1.3.0
 	 * @since      1.5.0 Added a do_action() to be able to hook into.
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @param bool   $is_sent If the email was sent.
 	 * @param array  $to      To email address.
@@ -260,6 +263,7 @@ class Processor {
 	 * Validate the email address.
 	 *
 	 * @since 3.6.0
+	 * @since 4.11.0 Internationalized domains are accepted.
 	 *
 	 * @param string $email The email address.
 	 *
@@ -267,7 +271,7 @@ class Processor {
 	 */
 	public static function is_email_callback( $email ) {
 
-		return (bool) is_email( $email );
+		return WP::is_email( $email );
 	}
 
 	/**
@@ -276,6 +280,7 @@ class Processor {
 	 * @since 1.0.0
 	 * @since 1.3.0 Forcing email rewrite if option is selected.
 	 * @since 1.7.0 Default email may be empty, so pay attention to that as well.
+	 * @since 4.11.0 Internationalized domains are accepted.
 	 *
 	 * @param string $wp_email The email address passed by the filter.
 	 *
@@ -283,18 +288,20 @@ class Processor {
 	 */
 	public function filter_mail_from_email( $wp_email ) {
 
+		$wp_email = EmailAddress::punyencode_email( $wp_email );
+
 		// Save the original from address.
-		$this->filtered_from_email = filter_var( $wp_email, FILTER_VALIDATE_EMAIL );
+		$this->filtered_from_email = WP::is_email( $wp_email ) ? $wp_email : false;
 
 		$connection         = $this->connections_manager->get_mail_connection();
 		$connection_options = $connection->get_options();
 		$forced             = $connection_options->get( 'mail', 'from_email_force' );
 		$from_email         = $connection_options->get( 'mail', 'from_email' );
-		$def_email          = WP::get_default_email();
+		$def_email          = EmailAddress::punyencode_email( WP::get_default_email() );
 
 		// Save the "original" set WP email from address for later use.
 		if ( $wp_email !== $def_email ) {
-			$this->wp_mail_from = filter_var( $wp_email, FILTER_VALIDATE_EMAIL );
+			$this->wp_mail_from = $this->filtered_from_email;
 		}
 
 		// Return FROM EMAIL if forced in settings.
@@ -336,7 +343,15 @@ class Processor {
 
 		$name = $connection_options->get( 'mail', 'from_name' );
 
-		return $name;
+		/**
+		 * Filters the From Name taken from the connection settings, when the email is built.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param string              $name       From Name from the connection settings.
+		 * @param ConnectionInterface $connection The connection that sends the email.
+		 */
+		return apply_filters( 'wp_mail_smtp_processor_filter_mail_from_name', $name, $connection );
 	}
 
 	/**
@@ -387,12 +402,30 @@ class Processor {
 
 		global $phpmailer;
 
-		// Make sure the PHPMailer class has been instantiated.
-		if ( ! is_object( $phpmailer ) || ! is_a( $phpmailer, 'PHPMailer' ) ) {
+		// Another plugin can replace the global after ours was set on `plugins_loaded`.
+		if ( ! $phpmailer instanceof MailCatcherInterface ) {
 			$phpmailer = wp_mail_smtp()->generate_mail_catcher( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
 
 		return $phpmailer;
+	}
+
+	/**
+	 * Put the MailCatcher back into the global PHPMailer right before `wp_mail()` uses it.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param null|bool $short_circuit Short-circuit return value of `wp_mail()`.
+	 *
+	 * @return null|bool
+	 */
+	public function restore_mail_catcher( $short_circuit ) {
+
+		if ( $short_circuit === null ) {
+			$this->get_phpmailer();
+		}
+
+		return $short_circuit;
 	}
 
 	/**
@@ -401,6 +434,7 @@ class Processor {
 	 * - the default reply_to address filter `wp_mail_smtp_processor_default_reply_to_addresses` is configured.
 	 *
 	 * @since 2.1.1
+	 * @since 4.11.0 Internationalized domains are accepted.
 	 *
 	 * @param MailCatcherInterface $phpmailer The PHPMailer object.
 	 */
@@ -417,9 +451,9 @@ class Processor {
 		}
 
 		foreach ( explode( ',', $default_reply_to_emails ) as $email ) {
-			$email = trim( $email );
+			$email = EmailAddress::get_valid_ascii_email( trim( $email ) );
 
-			if ( filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+			if ( $email ) {
 				$phpmailer->addReplyTo( $email );
 			}
 		}

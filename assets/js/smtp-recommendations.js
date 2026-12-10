@@ -166,6 +166,7 @@ WPMailSMTPRecommendations.plugin_page = ( function( document, window, $ ) {
 					.removeClass( 'grey disabled' )
 					.html( wp_mail_smtp_recommendations.plugin_page.activate_now )
 					.attr( 'data-action', 'activate' )
+					.attr( 'data-control', 'activate_partner_plugin' )
 					.attr( 'data-plugin', res.data.basename );
 
 				return;

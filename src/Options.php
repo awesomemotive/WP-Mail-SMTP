@@ -3,6 +3,7 @@
 namespace WPMailSMTP;
 
 use WPMailSMTP\Helpers\Crypto;
+use WPMailSMTP\Helpers\EmailAddress;
 use WPMailSMTP\Reports\Emails\Summary as SummaryReportEmail;
 use WPMailSMTP\UsageTracking\UsageTracking;
 
@@ -558,7 +559,7 @@ class Options {
 						break;
 					case 'from_email':
 						/** No inspection comment @noinspection PhpUndefinedConstantInspection */
-						$return = $this->is_const_defined( $group, $key ) ? WPMS_MAIL_FROM : $value;
+						$return = $this->is_const_defined( $group, $key ) ? EmailAddress::punyencode_email( WPMS_MAIL_FROM ) : $value;
 						break;
 					case 'mailer':
 						/** No inspection comment @noinspection PhpUndefinedConstantInspection */
@@ -832,7 +833,7 @@ class Options {
 			case 'alert_email':
 				switch ( $key ) {
 					case 'connections':
-						$return = $this->is_const_defined( $group, $key ) ? [ [ 'send_to' => WPMS_ALERT_EMAIL_SEND_TO ] ] : $value;
+						$return = $this->is_const_defined( $group, $key ) ? [ [ 'send_to' => EmailAddress::punyencode_email( WPMS_ALERT_EMAIL_SEND_TO ) ] ] : $value;
 						break;
 				}
 
@@ -922,6 +923,13 @@ class Options {
 						/** No inspection comment @noinspection PhpUndefinedConstantInspection */
 						$return = $this->is_const_defined( $group, $key ) ?
 							$this->parse_boolean( WPMS_OPTIMIZED_EMAIL_SENDING_ENABLED ) :
+							$value;
+						break;
+
+					case 'ai_mcp_write_enabled':
+						/** No inspection comment @noinspection PhpUndefinedConstantInspection */
+						$return = $this->is_const_defined( $group, $key ) ?
+							$this->parse_boolean( WPMS_AI_MCP_WRITE_ENABLED ) :
 							$value;
 						break;
 				}
@@ -1363,6 +1371,10 @@ class Options {
 					case OptimizedEmailSending::SETTINGS_SLUG:
 						$return = defined( 'WPMS_OPTIMIZED_EMAIL_SENDING_ENABLED' );
 						break;
+
+					case 'ai_mcp_write_enabled':
+						$return = defined( 'WPMS_AI_MCP_WRITE_ENABLED' );
+						break;
 				}
 
 				break;
@@ -1430,7 +1442,9 @@ class Options {
 		$options = $this->process_mailer_specific_options( $options );
 		$options = apply_filters( 'wp_mail_smtp_options_set', $options );
 
-		$this->save_options( $options, $once );
+		if ( ! $this->save_options( $options, $once ) ) {
+			return;
+		}
 
 		/**
 		 * After the plugin options have been written.
@@ -1448,15 +1462,20 @@ class Options {
 	 * Save options to DB.
 	 *
 	 * @since 3.7.0
+	 * @since 4.11.0 Returns whether the options were written.
 	 *
 	 * @param array $options Options to save.
 	 * @param bool  $once    Whether to update existing options or to add these options only once.
+	 *
+	 * @return bool False when options saved only once already existed.
 	 */
 	protected function save_options( $options, $once ) {
 
+		$is_saved = true;
+
 		// Whether to update existing options or to add these options only once if they don't exist yet.
 		if ( $once ) {
-			add_option( static::META_KEY, $options, '', 'no' ); // Do not autoload these options.
+			$is_saved = add_option( static::META_KEY, $options, '', 'no' ); // Do not autoload these options.
 		} else {
 			$this->update_stored_options( $options );
 		}
@@ -1465,6 +1484,8 @@ class Options {
 		foreach ( static::$update_observers as $observer ) {
 			$observer->populate_options();
 		}
+
+		return $is_saved;
 	}
 
 	/**
@@ -1518,13 +1539,13 @@ class Options {
 								$options[ $group ][ $option_name ] = $mailer;
 								break;
 							case 'from_email':
-								if ( filter_var( $option_value, FILTER_VALIDATE_EMAIL ) ) {
-									$options[ $group ][ $option_name ] = sanitize_email( $option_value );
-								} else {
-									$options[ $group ][ $option_name ] = sanitize_email(
-										wp_mail_smtp()->get_processor()->get_default_email()
-									);
+								$from_email = EmailAddress::get_valid_ascii_email( $option_value );
+
+								if ( ! $from_email ) {
+									$from_email = EmailAddress::punyencode_email( wp_mail_smtp()->get_processor()->get_default_email() );
 								}
+
+								$options[ $group ][ $option_name ] = sanitize_email( $from_email );
 								break;
 							case 'return_path':
 							case 'from_name_force':
@@ -1538,6 +1559,7 @@ class Options {
 						switch ( $option_name ) {
 							case 'do_not_send':
 							case 'am_notifications_hidden':
+							case 'ai_mcp_write_enabled':
 							case 'email_delivery_errors_hidden':
 							case 'dashboard_widget_hidden':
 							case 'uninstall':

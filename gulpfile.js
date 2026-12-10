@@ -136,6 +136,7 @@ var plugin = {
 		'!.env',
 		'!.nvmrc',
 		'!Dockerfile-Build',
+		'wpml-config.xml',
 	],
 	lite_files: [
 		'!assets/pro/**',
@@ -440,14 +441,21 @@ gulp.task( 'replace_plugin_file_ver', function () {
 		.pipe( gulp.dest( './' ) );
 } );
 /**
- * Replace plugin version with one from package.json in @since comments in plugin PHP and JS files.
+ * Replace the {VERSION} placeholder with the version from package.json in plugin PHP and JS files:
+ * in @since and @deprecated tags, and in the version argument of _deprecated_*() calls.
  */
 gulp.task( 'replace_since_ver', function () {
 	return gulp.src( plugin.files_replace_ver )
 		.pipe(
 			replace(
-				/@since {VERSION}/g,
-				'@since ' + packageJSON.version
+				/(@since|@deprecated)(\s+){VERSION}/g,
+				'$1$2' + packageJSON.version
+			)
+		)
+		.pipe(
+			replace(
+				/(_deprecated_\w+\(\s*[^,;]+,\s*)'{VERSION}'/g,
+				'$1\'' + packageJSON.version + '\''
 			)
 		)
 		.pipe( gulp.dest( './' ) );

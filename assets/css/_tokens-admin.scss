@@ -51,6 +51,7 @@
 	--wpms-color-utility-green-70: #007017;
 	--wpms-color-utility-blue-bright-0: #e5f4fe;
 	--wpms-color-utility-blue-bright-30: #30abf0;
+	--wpms-color-utility-blue-bright-50: #0399ed;
 
 	// Named colors, from before the palette above existed.
 	--wpms-color-primary: #2c3338;
@@ -85,6 +86,7 @@
 
 	// Surface.
 	--wpms-surface-background-white: var(--wpms-color-neutral-white);
+	--wpms-surface-background-light: #f7f7f7;
 	--wpms-surface-border: var(--wpms-color-neutral-10);
 	--wpms-surface-divider: var(--wpms-color-neutral-5);
 
@@ -92,6 +94,7 @@
 	--wpms-components-field-border-error: var(--wpms-color-utility-red-50);
 	--wpms-components-badge-blue-background: var(--wpms-color-utility-blue-bright-0);
 	--wpms-components-badge-blue-text: var(--wpms-color-utility-blue-bright-30);
+	--wpms-components-badge-red-background: #fcf0f1;
 
 	// Spacing.
 	--wpms-spacing-5: 5px;

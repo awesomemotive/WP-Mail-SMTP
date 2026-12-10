@@ -40,6 +40,18 @@ class FeaturesUpsell extends AbstractWidget {
 	}
 
 	/**
+	 * Get the usage tracking section of the widget's controls.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string
+	 */
+	protected function get_section(): string {
+
+		return 'pro_features';
+	}
+
+	/**
 	 * Get the widget title.
 	 *
 	 * @since 4.10.0
@@ -83,7 +95,7 @@ class FeaturesUpsell extends AbstractWidget {
 		?>
 		<h2 class="wpms-card__title wpms-card__title--widget"><?php echo esc_html( $this->get_head_title( $variant ) ); ?></h2>
 		<?php if ( $variant === 'education' ) : ?>
-			<span class="wpms-dashboard-features__badge">
+			<a href="<?php echo esc_url( wp_mail_smtp()->get_upgrade_link( [ 'medium' => 'dashboard', 'content' => 'features-widget-discount' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound ?>" class="wpms-dashboard-features__badge" target="_blank" rel="noopener noreferrer">
 				<i class="wpms:icon-[custom--badge-percent] wpms:w-[16px] wpms:h-[16px]" aria-hidden="true"></i>
 				<?php
 				echo esc_html(
@@ -94,7 +106,7 @@ class FeaturesUpsell extends AbstractWidget {
 					)
 				);
 				?>
-			</span>
+			</a>
 		<?php endif; ?>
 		<?php
 	}
@@ -159,8 +171,9 @@ class FeaturesUpsell extends AbstractWidget {
 			[
 				'text' => esc_html__( 'Plus dozens of other powerful features to keep your WordPress emails hitting the inbox.', 'wp-mail-smtp' ),
 				'cta'  => [
-					'label' => $is_pro ? esc_html__( 'View All Settings', 'wp-mail-smtp' ) : esc_html__( 'Upgrade to Pro', 'wp-mail-smtp' ),
-					'url'   => $is_pro
+					'label'   => $is_pro ? esc_html__( 'View All Settings', 'wp-mail-smtp' ) : esc_html__( 'Upgrade to Pro', 'wp-mail-smtp' ),
+					'control' => $is_pro ? 'view_all_settings' : '',
+					'url'     => $is_pro
 						? wp_mail_smtp()->get_admin()->get_admin_page_url()
 						: wp_mail_smtp()->get_upgrade_link(
 							[
@@ -204,8 +217,9 @@ class FeaturesUpsell extends AbstractWidget {
 				continue;
 			}
 
-			$tile['link_text'] = $destination['label'];
-			$tile['link_url']  = $destination['url'];
+			$tile['link_text']    = $destination['label'];
+			$tile['link_url']     = $destination['url'];
+			$tile['link_control'] = 'manage_feature';
 		}
 		unset( $tile );
 

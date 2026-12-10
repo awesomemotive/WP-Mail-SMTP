@@ -6,6 +6,7 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use WPMailSMTP\Admin\DebugEvents\DebugEvents;
+use WPMailSMTP\MailCatcherInterface;
 use WPMailSMTP\Tasks\Queue\SendEnqueuedEmailTask;
 use WPMailSMTP\WPMailArgs;
 use WPMailSMTP\WP;
@@ -78,10 +79,21 @@ class Queue {
 			'line'      => $initiator->get_line(),
 			'backtrace' => $initiator->get_backtrace(),
 		];
-		$connection_data = [
-			'from_email' => $processor->get_filtered_from_email(),
-			'from_name'  => $processor->get_filtered_from_name(),
-		];
+
+		/**
+		 * Filters the connection data stored with a queued email.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param array $connection_data From Email and From Name the email was queued with.
+		 */
+		$connection_data = apply_filters(
+			'wp_mail_smtp_queue_enqueue_email_connection_data',
+			[
+				'from_email' => $processor->get_filtered_from_email(),
+				'from_name'  => $processor->get_filtered_from_name(),
+			]
+		);
 
 		// Keep a reference to the original attachments,
 		// if something goes wrong while enqueueing the email.
@@ -208,6 +220,15 @@ class Queue {
 		// Inject the original initiator state.
 		add_filter( 'wp_mail_smtp_wp_mail_initiator_set_initiator', [ $this, 'apply_initiator_state' ] );
 
+		/**
+		 * Fires before a queued email is sent.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param Email $email The queued email.
+		 */
+		do_action( 'wp_mail_smtp_queue_send_email_before', $email );
+
 		// Send the email.
 		wp_mail(
 			$wp_mail_args->get_to_email(),
@@ -216,6 +237,15 @@ class Queue {
 			$wp_mail_headers,
 			$wp_mail_args->get_attachments()
 		);
+
+		/**
+		 * Fires after a queued email is sent.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param Email $email The queued email.
+		 */
+		do_action( 'wp_mail_smtp_queue_send_email_after', $email );
 
 		// Update the email.
 		try {
@@ -275,6 +305,11 @@ class Queue {
 	 * @param PHPMailer $phpmailer PHPMailer instance.
 	 */
 	public function apply_mailer_state( &$phpmailer ) {
+
+		// Another plugin can replace the global PHPMailer with an object that has no state API.
+		if ( ! $phpmailer instanceof MailCatcherInterface ) {
+			return;
+		}
 
 		$phpmailer->set_state( $this->email->get_mailer_state() );
 	}
@@ -411,7 +446,20 @@ class Queue {
 				continue;
 			}
 
-			$task->schedule( $email->get_id() );
+			if ( ! empty( $task->schedule( $email->get_id() ) ) ) {
+				continue;
+			}
+
+			// Nothing will send a processing email without its send action, so return it to the queue.
+			$email->set_status( Email::STATUS_QUEUED )->save();
+
+			$message = sprintf(
+				/* translators: %1$d - email ID. */
+				esc_html__( '[Emails Queue] Could not schedule the enqueued email for sending. It stays in the queue for the next run. Email ID: %1$d.', 'wp-mail-smtp' ),
+				$email->get_id()
+			);
+
+			DebugEvents::add_debug( $message );
 		}
 	}
 

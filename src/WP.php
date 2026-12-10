@@ -4,6 +4,7 @@ namespace WPMailSMTP;
 
 use WPMailSMTP\Admin\DebugEvents\DebugEvents;
 use WPMailSMTP\Deprecated\WP as DeprecatedMethods;
+use WPMailSMTP\Helpers\EmailAddress;
 use WPMailSMTP\Helpers\Helpers;
 
 /**
@@ -251,7 +252,7 @@ class WP {
 			wp_enqueue_script(
 				'wp-mail-smtp-admin-notices',
 				wp_mail_smtp()->assets_url . '/js/smtp-admin-notices' . self::asset_min() . '.js',
-				[ 'jquery' ],
+				[ 'jquery', 'wp-a11y' ],
 				WPMS_PLUGIN_VER,
 				true
 			);
@@ -261,6 +262,10 @@ class WP {
 				'wp_mail_smtp_admin_notices',
 				[
 					'nonce' => wp_create_nonce( 'wp-mail-smtp-admin' ),
+					// Plain text for wp.a11y.speak(), which writes textContent: HTML entities would be read aloud.
+					'a11y'  => [
+						'copied' => __( 'The error code has been copied to your clipboard.', 'wp-mail-smtp' ),
+					],
 				]
 			);
 		}
@@ -632,6 +637,33 @@ class WP {
 	public static function get_email_domain( $email ) {
 
 		return substr( strrchr( $email, '@' ), 1 );
+	}
+
+	/**
+	 * Whether the value is a valid email address.
+	 *
+	 * The single email validity check used across the plugin. Internationalized domains
+	 * are accepted.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param mixed $email Email address.
+	 *
+	 * @return bool
+	 */
+	public static function is_email( $email ) {
+
+		$is_valid = is_string( $email ) && (bool) is_email( EmailAddress::punyencode_email( $email ) );
+
+		/**
+		 * Filters whether the email address is valid.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param bool  $is_valid Whether the email address is valid.
+		 * @param mixed $email    Email address.
+		 */
+		return (bool) apply_filters( 'wp_mail_smtp_wp_is_email', $is_valid, $email );
 	}
 
 	/**

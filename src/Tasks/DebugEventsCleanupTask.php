@@ -62,9 +62,7 @@ class DebugEventsCleanupTask extends Task {
 		$this->recurring(
 			strtotime( 'tomorrow' ),
 			$this->get_debug_events_cleanup_interval()
-		)
-			->params( $retention_period )
-			->register();
+		)->register();
 	}
 
 	/**
@@ -92,20 +90,14 @@ class DebugEventsCleanupTask extends Task {
 	 * Perform the cleanup action: remove outdated debug events.
 	 *
 	 * @since 3.6.0
+	 * @since 4.11.0 Read the retention period from the settings and cancel the task when it is not set.
 	 *
-	 * @param int $meta_id The Meta ID with the stored task parameters.
+	 * @param int|null $meta_id Unused, kept for backward compatibility.
 	 *
 	 * @throws Exception Exception will be logged in the Action Scheduler logs table.
+	 * @noinspection PhpUnusedParameterInspection
 	 */
-	public function process( $meta_id ) {
-
-		$task_meta = new Meta();
-		$meta      = $task_meta->get( (int) $meta_id );
-
-		// We should actually receive the passed parameter.
-		if ( empty( $meta ) || empty( $meta->data ) || count( $meta->data ) !== 1 ) {
-			return;
-		}
+	public function process( $meta_id = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 
 		/**
 		 * Date in seconds (examples: 86400, 100500).
@@ -113,9 +105,12 @@ class DebugEventsCleanupTask extends Task {
 		 *
 		 * @var int $retention_period
 		 */
-		$retention_period = (int) $meta->data[0];
+		$retention_period = (int) Options::init()->get( 'debug_events', 'retention_period' );
 
+		// The retention period was set to "forever": stop the recurring task.
 		if ( empty( $retention_period ) ) {
+			$this->cancel_force();
+
 			return;
 		}
 

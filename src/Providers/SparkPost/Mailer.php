@@ -84,7 +84,7 @@ class Mailer extends MailerAbstract {
 		 */
 		$return_path = apply_filters( 'wp_mail_smtp_providers_sparkpost_mailer_return_path', '' );
 
-		if ( $return_path && filter_var( $return_path, FILTER_VALIDATE_EMAIL ) ) {
+		if ( $return_path && WP::is_email( $return_path ) ) {
 			$this->set_body_param(
 				[
 					'return_path' => $return_path,
@@ -154,7 +154,7 @@ class Mailer extends MailerAbstract {
 	 */
 	public function set_from( $email, $name ) {
 
-		if ( ! filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			return;
 		}
 
@@ -205,7 +205,7 @@ class Mailer extends MailerAbstract {
 			foreach ( $emails as $email ) {
 				$addr = isset( $email[0] ) ? $email[0] : false;
 
-				if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+				if ( ! WP::is_email( $addr ) ) {
 					continue;
 				}
 
@@ -247,7 +247,7 @@ class Mailer extends MailerAbstract {
 		foreach ( $emails as $email ) {
 			$addr = isset( $email[0] ) ? $email[0] : false;
 
-			if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+			if ( ! WP::is_email( $addr ) ) {
 				continue;
 			}
 

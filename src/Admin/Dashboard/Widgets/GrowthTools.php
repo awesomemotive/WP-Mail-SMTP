@@ -39,6 +39,18 @@ class GrowthTools extends AbstractWidget {
 	}
 
 	/**
+	 * Get the usage tracking section of the widget's controls.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string
+	 */
+	protected function get_section(): string {
+
+		return 'recommended_partner_plugins';
+	}
+
+	/**
 	 * Get the widget title.
 	 *
 	 * @since 4.10.0
@@ -107,13 +119,14 @@ class GrowthTools extends AbstractWidget {
 			$cta = $plugin->get_install_cta();
 
 			$tiles[] = [
-				'image'         => $tool['icon'],
-				'title'         => $plugin->get_name(),
-				'description'   => $tool['description'],
-				'link_text'     => $cta['text'],
-				'link_url'      => $cta['url'],
-				'link_action'   => $cta['action'],
-				'link_plugin'   => $cta['plugin'],
+				'plugin'      => $slug,
+				'image'       => $tool['icon'],
+				'title'       => $plugin->get_name(),
+				'description' => $tool['description'],
+				'link_text'   => $cta['text'],
+				'link_url'    => $cta['url'],
+				'link_action' => $cta['action'],
+				'link_plugin' => $cta['plugin'],
 			];
 		}
 

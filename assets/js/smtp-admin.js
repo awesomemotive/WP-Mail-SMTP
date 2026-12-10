@@ -56,7 +56,7 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 			$( '#screen-meta-links, #screen-meta' ).prependTo( '#wp-mail-smtp-header-temp' ).show();
 
 			app.bindActions();
-			var removableQueryParams = [ 'sendlayer_quick_connect_result', 'sendlayer_quick_connect_disconnect_result', 'wp_mail_smtp_upgraded' ];
+			var removableQueryParams = [ 'sendlayer_quick_connect_result', 'sendlayer_quick_connect_disconnect_result', 'wp_mail_smtp_upgraded', 'success' ];
 
 			if ( ! $( '.wp-mail-smtp-tab-tools-debug-events' ).length ) {
 				removableQueryParams.push( 'debug_event_id' );
@@ -213,6 +213,8 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 				target.select();
 				document.execCommand( 'Copy' );
 
+				wp.a11y.speak( wp_mail_smtp.a11y.url_copied );
+
 				var $buttonIcon = $( this ).find( '.dashicons' );
 
 				$buttonIcon
@@ -332,12 +334,12 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 
 					if ( isHidden ) {
 						$panel.prop( 'hidden', false ).hide().slideDown( 200 );
-						$btn.text( hideLabel );
+						$btn.text( hideLabel ).attr( 'aria-expanded', 'true' );
 					} else {
 						$panel.slideUp( 200, function() {
 							$panel.prop( 'hidden', true );
 						} );
-						$btn.text( showLabel );
+						$btn.text( showLabel ).attr( 'aria-expanded', 'false' );
 					}
 				}
 			);
@@ -373,6 +375,7 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 					var afterCopy = function() {
 						$glyph.removeClass( copyClass ).addClass( doneClass );
 						$tooltip.prop( 'hidden', false );
+						wp.a11y.speak( $tooltip.text() );
 
 						setTimeout(
 							function() {
@@ -584,6 +587,7 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 						$btn
 							.removeClass( 'wp-mail-smtp-btn-loading status-download' )
 							.addClass( 'status-inactive' )
+							.attr( 'data-control', 'activate_partner_plugin' )
 							.prop( 'disabled', false )
 							.text( strings.activate );
 
@@ -603,6 +607,7 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 
 					if ( settingsUrl ) {
 						$btn
+							.attr( 'data-control', 'set_up_partner_plugin' )
 							.prop( 'disabled', false )
 							.text( strings.setup_now );
 
@@ -689,6 +694,7 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 						$link
 							.removeClass( 'wp-mail-smtp-link-loading status-download' )
 							.addClass( 'status-inactive' )
+							.attr( 'data-control', 'activate_partner_plugin' )
 							.css( 'pointer-events', '' )
 							.text( activateLabel );
 
@@ -1145,7 +1151,9 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 								var code   = $btn.siblings( 'code' ).text();
 
 								if ( navigator.clipboard ) {
-									navigator.clipboard.writeText( code );
+									void navigator.clipboard.writeText( code ).then( function() {
+										wp.a11y.speak( wp_mail_smtp.a11y.error_code_copied );
+									} );
 								}
 
 								$btn.find( '.wp-mail-smtp-error-code-box__icon-copy' ).hide();
@@ -1182,6 +1190,9 @@ WPMailSMTP.Admin.Settings = WPMailSMTP.Admin.Settings || ( function( document, w
 						connect_args: connectArgs || {}, // eslint-disable-line camelcase
 					}, function( response ) { // eslint-disable-line complexity
 						if ( response.success && response.data.redirect_url ) {
+
+							// The return trip saves the SendLayer mailer itself, so an unsaved mailer switch is not lost.
+							app.pluginSettingsChanged = false;
 							window.location.href = response.data.redirect_url;
 						} else {
 							var message   = response.data && response.data.message ? response.data.message : wp_mail_smtp.generic_error;

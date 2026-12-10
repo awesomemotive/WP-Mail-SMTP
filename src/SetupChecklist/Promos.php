@@ -75,15 +75,17 @@ class Promos {
 	 * Render a promo section header: title, optional subtitle, and collapse toggle.
 	 *
 	 * @since 4.10.0
+	 * @since 4.11.0 Added the `$control` parameter.
 	 *
 	 * @param string $body_id  ID of the collapsible body the toggle controls.
 	 * @param string $title    Promo title.
 	 * @param string $subtitle Optional promo subtitle.
+	 * @param string $control  Optional action id the header reports when clicked.
 	 */
-	public function render_header( string $body_id, string $title, string $subtitle = '' ): void {
+	public function render_header( string $body_id, string $title, string $subtitle = '', string $control = '' ): void {
 
 		?>
-		<div class="wpms-card__head wpms-setup-checklist-promo__header">
+		<div class="wpms-card__head wpms-setup-checklist-promo__header"<?php echo $control === '' ? '' : ' data-control="' . esc_attr( $control ) . '"'; ?>>
 			<h2 class="wpms-card__title"><?php echo esc_html( $title ); ?></h2>
 			<?php if ( $subtitle !== '' ) : ?>
 				<span class="wpms-setup-checklist-promo__subtitle"><?php echo esc_html( $subtitle ); ?></span>

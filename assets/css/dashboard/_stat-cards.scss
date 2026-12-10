@@ -75,8 +75,9 @@
 	// Education cards put the teaser figure and its upgrade link on one row, under the label.
 	.wpms-dashboard-stat-card__value-row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: $dashboard-spacing-ms;
+		gap: $dashboard-spacing-xs $dashboard-spacing-ms;
 		min-width: 0;
 	}
 

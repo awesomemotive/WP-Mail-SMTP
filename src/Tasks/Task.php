@@ -3,6 +3,7 @@
 namespace WPMailSMTP\Tasks;
 
 use ActionScheduler;
+use InvalidArgumentException;
 
 /**
  * Class Task.
@@ -416,9 +417,7 @@ class Task {
 		// Delete actions through the Action Scheduler API so that associated
 		// `actionscheduler_logs` rows are cleaned up via the
 		// `action_scheduler_deleted_action` hook.
-		foreach ( $action_ids as $action_id ) {
-			ActionScheduler::store()->delete_action( $action_id );
-		}
+		$this->delete_actions( $action_ids );
 	}
 
 	/**
@@ -458,8 +457,27 @@ class Task {
 		}
 
 		// Delete all pending license check actions.
+		$this->delete_actions( $action_ids );
+	}
+
+	/**
+	 * Delete Action Scheduler actions by ID, skipping any that are already gone.
+	 *
+	 * Another queue runner can delete the same action between the lookup and
+	 * the delete, and Action Scheduler throws on a missing ID.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param int[] $action_ids Action IDs.
+	 */
+	private function delete_actions( $action_ids ) {
+
 		foreach ( $action_ids as $action_id ) {
-			ActionScheduler::store()->delete_action( $action_id );
+			try {
+				ActionScheduler::store()->delete_action( $action_id );
+			} catch ( InvalidArgumentException $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+				// Already deleted, which is the outcome we wanted.
+			}
 		}
 	}
 }

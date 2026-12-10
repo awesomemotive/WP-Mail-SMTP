@@ -3,6 +3,8 @@
 namespace WPMailSMTP\WPCLI\Commands;
 
 use WP_CLI;
+use WPMailSMTP\EmailSendingDebug;
+use WPMailSMTP\Helpers\EmailAddress;
 use WPMailSMTP\Options;
 use WPMailSMTP\TestEmail\TestEmail;
 
@@ -36,11 +38,11 @@ class Test {
 	 *
 	 * @return void
 	 */
-	public function __invoke( $args, $assoc_args ) { // phpcs:ignore WPForms.PHP.HooksMethod.InvalidPlaceForAddingHooks -- The wp_mail_failed capture hook is paired add/remove and scoped to this single send.
+	public function __invoke( $args, $assoc_args ) {
 
-		$recipient = $args[0] ?? null;
+		$recipient = EmailAddress::get_valid_ascii_email( $args[0] ?? null );
 
-		if ( $recipient === null || ! is_email( $recipient ) ) {
+		if ( ! $recipient ) {
 			WP_CLI::error( __( 'Pass a valid recipient: wp wp-mail-smtp test <recipient>', 'wp-mail-smtp' ) );
 		}
 
@@ -50,18 +52,9 @@ class Test {
 			WP_CLI::error( __( 'No mailer is configured. Run `wp wp-mail-smtp setup ...` first.', 'wp-mail-smtp' ) );
 		}
 
-		// Capture wp_mail_failed to surface the underlying WP_Error on failure.
-		$captured_error = null;
-		$capture        = static function ( $wp_error ) use ( &$captured_error ) {
-			$captured_error = $wp_error;
-		};
-		add_action( 'wp_mail_failed', $capture );
-
 		$test = ( new TestEmail() )->as_html( ! isset( $assoc_args['plain'] ) );
 
 		$test->send( $recipient );
-
-		remove_action( 'wp_mail_failed', $capture );
 
 		if ( $test->is_successful() ) {
 			WP_CLI::success(
@@ -76,15 +69,13 @@ class Test {
 			return;
 		}
 
-		$reason = $captured_error instanceof \WP_Error
-			? $captured_error->get_error_message()
-			: __( 'wp_mail() returned false (no further detail available).', 'wp-mail-smtp' );
+		$record = EmailSendingDebug::get( $test->get_connection()->get_id() );
 
 		WP_CLI::error(
 			sprintf(
 				/* translators: %s is the underlying error message returned by wp_mail() / the mailer (already localized or quoted verbatim from the mailer response). */
 				__( 'Test email failed: %s', 'wp-mail-smtp' ),
-				$reason
+				! empty( $record['error_message'] ) ? $record['error_message'] : __( 'wp_mail() returned false (no further detail available).', 'wp-mail-smtp' )
 			)
 		);
 	}

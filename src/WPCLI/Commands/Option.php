@@ -2,12 +2,10 @@
 
 namespace WPMailSMTP\WPCLI\Commands;
 
-use stdClass;
 use WP_CLI;
 use WP_CLI\Utils;
-use WPMailSMTP\Helpers\Data;
-use WPMailSMTP\Options;
 use WPMailSMTP\WPCLI\Options\Help;
+use WPMailSMTP\Settings\Reader;
 use WPMailSMTP\WPCLI\Options\Registry;
 use WPMailSMTP\WPCLI\Options\Writer;
 
@@ -164,25 +162,14 @@ class Option {
 			);
 		}
 
-		$storage_path = $this->storage_path( $arg );
-		$raw_options  = get_option( Options::META_KEY, [] );
+		$value = ( new Reader() )->get( $arg );
 
-		$sentinel = new stdClass();
-		$value    = Data::get( $raw_options, $storage_path, $sentinel );
-
-		if ( $value === $sentinel ) {
+		if ( $value === null ) {
 			WP_CLI::log( __( '(not set)', 'wp-mail-smtp' ) );
 
 			return;
 		}
 
-		// smtp.pass is the only encrypted key; route it through Options::get()
-		// so the stored ciphertext is decrypted before display.
-		if ( $storage_path === 'smtp.pass' ) {
-			$value = Options::init()->get( 'smtp', 'pass' );
-		}
-
-		$value   = $this->reverse_enum_storage( $arg, $value );
 		$display = $this->scalarize( $value );
 		$mask    = ! empty( $arg['sensitive'] ) && ! isset( $assoc_args['show-sensitive'] ) && $display !== '';
 
@@ -288,23 +275,16 @@ class Option {
 		$format         = $assoc_args['format'] ?? 'table';
 		$registry       = new Registry();
 
-		$rows        = [];
-		$raw_options = get_option( Options::META_KEY, [] );
-		$sentinel    = new stdClass();
+		$rows   = [];
+		$reader = new Reader();
 
 		foreach ( $registry->get_args() as $arg ) {
-			$storage_path = $this->storage_path( $arg );
-			$value        = Data::get( $raw_options, $storage_path, $sentinel );
+			$value = $reader->get( $arg );
 
-			if ( $value === $sentinel ) {
+			if ( $value === null ) {
 				continue;
 			}
 
-			if ( $storage_path === 'smtp.pass' ) {
-				$value = Options::init()->get( 'smtp', 'pass' );
-			}
-
-			$value   = $this->reverse_enum_storage( $arg, $value );
 			$display = $this->scalarize( $value );
 
 			if ( ! empty( $arg['sensitive'] ) && ! $show_sensitive && $display !== '' ) {
@@ -340,50 +320,5 @@ class Option {
 		}
 
 		return (string) $value;
-	}
-
-	/**
-	 * Resolve the storage path for an arg. Mirrors Writer::storage_path() —
-	 * uses the arg's explicit `storage_path` if set, otherwise falls back to
-	 * the flag itself.
-	 *
-	 * @since 4.9.0
-	 *
-	 * @param array $arg Registry arg.
-	 *
-	 * @return string
-	 */
-	private function storage_path( array $arg ) {
-
-		return ! empty( $arg['storage_path'] ) ? $arg['storage_path'] : $arg['flag'];
-	}
-
-	/**
-	 * Reverse the `enum_storage_map` translation for reads: when the stored
-	 * value matches one of the map's storage values, return the corresponding
-	 * operator-facing value. Values not in the map (and non-enum args) pass
-	 * through unchanged, keeping operator-facing values consistent across
-	 * writes and reads.
-	 *
-	 * @since 4.9.0
-	 *
-	 * @param array $arg   Registry arg.
-	 * @param mixed $value Stored value.
-	 *
-	 * @return mixed
-	 */
-	private function reverse_enum_storage( array $arg, $value ) {
-
-		if ( empty( $arg['enum_storage_map'] ) || ! is_array( $arg['enum_storage_map'] ) ) {
-			return $value;
-		}
-
-		$reverse = array_flip( $arg['enum_storage_map'] );
-
-		if ( is_string( $value ) && array_key_exists( $value, $reverse ) ) {
-			return $reverse[ $value ];
-		}
-
-		return $value;
 	}
 }

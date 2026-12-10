@@ -68,6 +68,15 @@ trait MailCatcherTrait {
 	protected $latest_error = '';
 
 	/**
+	 * Holds the API mailer object used for the most recent send attempt.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @var MailerAbstract|null
+	 */
+	protected $latest_mailer = null;
+
+	/**
 	 * Last error code captured before PHPMailer clears it.
 	 *
 	 * Populated via setError() override with first-write-wins semantics.
@@ -112,6 +121,7 @@ trait MailCatcherTrait {
 		$this->is_setup_wizard_test_email = false;
 		$this->is_emailing_blocked        = false;
 		$this->latest_error               = '';
+		$this->latest_mailer              = null;
 		$this->failed_recipients          = [];
 
 		if ( wp_mail_smtp()->is_blocked() ) {
@@ -410,7 +420,8 @@ trait MailCatcherTrait {
 				$this->throw_exception( $this->ErrorInfo );
 			}
 
-			$mailer = wp_mail_smtp()->get_providers()->get_mailer( $mailer_slug, $this, $connection );
+			$mailer              = wp_mail_smtp()->get_providers()->get_mailer( $mailer_slug, $this, $connection );
+			$this->latest_mailer = $mailer;
 
 			// Not translated: the error key behind the sending error stats is built from these messages.
 			if ( ! $mailer ) {
@@ -831,9 +842,11 @@ trait MailCatcherTrait {
 			'Body',
 			'AltBody',
 			'ReplyTo',
+			'ReplyToQueue',
 			'to',
 			'cc',
 			'bcc',
+			'RecipientsQueue',
 			'attachment',
 		];
 	}

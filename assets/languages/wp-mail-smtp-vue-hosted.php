@@ -297,30 +297,30 @@ $generated_i18n_strings = array(
 	// Reference: modules/settings/api/index.js:83
 	__( 'Can\'t register the Amazon SES Identity', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputText.vue:127
+	// Reference: modules/settings/components/input/SettingsInputText.vue:128
 	__( 'This setting is already configured with the WP Mail SMTP constant. To change it, please edit or remove the <code></code> constant in your <code>wp-config.php</code> file.', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputNumber.vue:57
+	// Reference: modules/settings/components/input/SettingsInputNumber.vue:58
 	/* Translators: Minimum and maximum number that can be used. */
 	__( 'Please enter a value between %1$s and %2$s', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputNumber.vue:58
+	// Reference: modules/settings/components/input/SettingsInputNumber.vue:59
 	__( 'Value has to be a round number', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:55
+	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:56
 	__( 'Recommended', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputText.vue:107
+	// Reference: modules/settings/components/input/SettingsInputText.vue:108
 	__( 'The value entered does not match the required format', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputText.vue:124
+	// Reference: modules/settings/components/input/SettingsInputText.vue:125
 	/* Translators: %s - the field label, e.g. "API Key". */
 	__( 'Remove %s', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputText.vue:80
+	// Reference: modules/settings/components/input/SettingsInputText.vue:81
 	__( 'Copy input value', 'wp-mail-smtp' ),
 
-	// Reference: modules/settings/components/input/SettingsInputText.vue:81
+	// Reference: modules/settings/components/input/SettingsInputText.vue:82
 	__( 'Copied!', 'wp-mail-smtp' ),
 
 	// Reference: modules/settings/components/input/SettingsOAuthConnection.vue:168
@@ -433,71 +433,71 @@ $generated_i18n_strings = array(
 	// Reference: modules/setup-wizard/api/index.js:86
 	__( 'A server error occurred. Please try again.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:77
+	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:78
 	__( 'Select from verified identities', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:78
+	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:79
 	__( 'No verified identities in this region yet.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:79
+	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:80
 	__( 'Need a different sender?', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:80
+	// Reference: modules/setup-wizard/components/AmazonSESIdentitySelect.vue:81
 	__( 'Verify a new email address or domain in SES', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:105
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:106
 	__( 'Enter the domain name to verify it on Amazon SES and generate the required DNS CNAME records.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:106
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:107
 	__( 'Enter the new email address to verify it on Amazon SES. We\'ll send you a confirmation mail on the added address.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:110
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:111
 	__( 'Please enter a domain', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:111
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:112
 	__( 'Please enter your new email address', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:115
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:116
 	__( 'Verify New Domain', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:116
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:117
 	__( 'Verify New Address', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:123
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:124
 	__( 'Please enter a domain, like example.com.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:124
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:125
 	__( 'Please enter an email address, like you@example.com.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:76
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:77
 	__( 'Add New Email Address or Domain', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/steps/configure-mailer/Sendlayer.vue:60
 	__( 'Change', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:78
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:79
 	__( 'Close', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:79
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:80
 	__( 'Verification email has been sent!', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:80
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:81
 	__( 'Please open your email to complete the next steps of verifying your new email address with SES. Once verified, the address will appear in the Verified SES Identities list above.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:81
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:82
 	__( 'Add DNS records to your domain', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:84
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:85
 	/* Translators: %1$s - opening link tag, %2$s - closing link tag. */
 	__( 'Please add these CNAME records to your domain\'s DNS settings. For information on how to add CNAME DNS records, please refer to the %1$sAmazon SES documentation%2$s. Once verified, the domain will appear in the Verified SES Identities list above.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:88
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:89
 	__( 'Name', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:89
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:90
 	__( 'Value', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:92
+	// Reference: modules/setup-wizard/components/AmazonSESVerifyIdentity.vue:93
 	__( 'Verify New Email Address', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/MailerConnectionDetails.vue:36
@@ -506,14 +506,14 @@ $generated_i18n_strings = array(
 	// Reference: modules/setup-wizard/components/MailerOffer.vue:29
 	__( 'Transparency and Disclosure', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:57
+	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:58
 	/* Translators: %1$s and %2$s are bold tag open/close. */
 	__( 'Easily start sending emails from your site in just a few clicks and enjoy your %1$sfirst 200 emails absolutely free!%2$s', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/steps/configure-mailer/config/Sendlayer.vue:138
 	__( 'Quick Connect', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:59
+	// Reference: modules/setup-wizard/components/SendlayerQuickConnectCard.vue:60
 	__( 'Takes about 2 mins', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/TheWizardHeader.vue:18
@@ -611,7 +611,7 @@ $generated_i18n_strings = array(
 	// Reference: modules/setup-wizard/components/steps/WizardStepCheckConfiguration.vue:27
 	__( 'Checking mailer configuration image', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:119
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:121
 	__( 'Microsoft 365 / Outlook', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/steps/WizardStepChooseMailer.vue:210
@@ -731,26 +731,26 @@ $generated_i18n_strings = array(
 	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureEmailLogs.vue:63
 	__( 'See which links were clicked in emails sent from your WordPress site. Click tracking works with emails that are sent in HTML format.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:127
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:129
 	__( 'Configure Mailer Settings', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:131
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:133
 	/* Translators: %s - mailer name, e.g. "Brevo". */
 	__( 'Configure %s Settings', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:91
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:93
 	__( 'Fill out the required settings below to set up this mailer.', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:94
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:96
 	__( 'Continue Anyway', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:95
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:97
 	__( 'Verify Connection', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:96
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:98
 	__( 'Authorize Connection', 'wp-mail-smtp' ),
 
-	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:97
+	// Reference: modules/setup-wizard/components/steps/WizardStepConfigureMailer.vue:99
 	__( 'Your connection was verified, but your settings were not saved. Use Save and Continue to try again.', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/components/steps/WizardStepDeliverabilityWarnings.vue:100
@@ -1504,7 +1504,7 @@ $generated_i18n_strings = array(
 	// Reference: modules/setup-wizard/mixins/connect-error-modal.js:29
 	__( 'Error', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:180
+	// Reference: plugins/dialogs.js:160
 	__( 'OK', 'wp-mail-smtp' ),
 
 	// Reference: modules/setup-wizard/mixins/pro-feature-modal.js:118
@@ -1589,40 +1589,40 @@ $generated_i18n_strings = array(
 	// Reference: plugins/compatibility-plugin.js:37
 	__( 'Return to Plugin Settings', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:101
-	__( 'Whoops, we found an issue!', 'wp-mail-smtp' ),
-
-	// Reference: plugins/setup-wizard-helper-plugin.js:102
-	__( 'It looks like something went wrong...', 'wp-mail-smtp' ),
-
-	// Reference: plugins/setup-wizard-helper-plugin.js:117
+	// Reference: plugins/dialogs.js:102
 	__( 'Error Message:', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:131
+	// Reference: plugins/dialogs.js:115
 	__( 'It looks like your site sent a link the setup wizard can\'t open.', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:132
+	// Reference: plugins/dialogs.js:116
 	__( 'Only http and https links can be opened.', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:160
+	// Reference: plugins/dialogs.js:142
 	__( 'WP Mail SMTP Pro is installed', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:164
+	// Reference: plugins/dialogs.js:146
 	__( 'Activate WP Mail SMTP Pro', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:185
+	// Reference: plugins/dialogs.js:165
 	__( 'Heads up!', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:186
+	// Reference: plugins/dialogs.js:166
 	__( 'Please fill out all the required fields to continue.', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:42
+	// Reference: plugins/dialogs.js:26
 	__( 'Settings Updated', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:72
+	// Reference: plugins/dialogs.js:57
 	__( 'Could Not Save Changes', 'wp-mail-smtp' ),
 
-	// Reference: plugins/setup-wizard-helper-plugin.js:96
-	__( 'Return to Mailer Settings', 'wp-mail-smtp' )
+	// Reference: plugins/dialogs.js:81
+	__( 'Return to Mailer Settings', 'wp-mail-smtp' ),
+
+	// Reference: plugins/dialogs.js:86
+	__( 'Whoops, we found an issue!', 'wp-mail-smtp' ),
+
+	// Reference: plugins/dialogs.js:87
+	__( 'It looks like something went wrong...', 'wp-mail-smtp' )
 );
 /* THIS IS THE END OF THE GENERATED FILE */

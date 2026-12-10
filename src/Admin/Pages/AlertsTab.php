@@ -94,11 +94,11 @@ class AlertsTab extends PageAbstract {
 			<div class="wp-mail-smtp-product-education__row wp-mail-smtp-product-education__row--inactive">
 				<div id="wp-mail-smtp-setting-row-alert_event_types" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
 					<div class="wp-mail-smtp-setting-label">
-						<label for="wp-mail-smtp-setting-debug_event_types">
+						<label id="wp-mail-smtp-setting-alert_event_types-label">
 							<?php esc_html_e( 'Notify when', 'wp-mail-smtp' ); ?>
 						</label>
 					</div>
-					<div class="wp-mail-smtp-setting-field">
+					<div class="wp-mail-smtp-setting-field" role="group" aria-labelledby="wp-mail-smtp-setting-alert_event_types-label">
 						<?php
 						UI::toggle(
 							[

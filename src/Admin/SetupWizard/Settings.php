@@ -2,6 +2,7 @@
 
 namespace WPMailSMTP\Admin\SetupWizard;
 
+use WPMailSMTP\Helpers\SecretHint;
 use WPMailSMTP\Options;
 use WPMailSMTP\Reports\Emails\Summary as SummaryReportEmail;
 use WPMailSMTP\Tasks\Reports\SummaryEmailTask as SummaryReportEmailTask;
@@ -305,14 +306,10 @@ class Settings {
 
 		foreach ( $this->get_secret_keys() as $group => $keys ) {
 			foreach ( $keys as $key ) {
-				$value  = (string) $options->get( $group, $key );
-				$length = $group !== 'smtp' && ! $options->is_const_defined( $group, $key ) ? mb_strlen( $value ) : 0;
-
-				$secrets[ $group ][ $key ] = [
-					'is_set'     => $value !== '',
-					'last_chars' => $length >= 12 ? mb_substr( $value, -4 ) : '',
-					'length'     => $length,
-				];
+				$secrets[ $group ][ $key ] = SecretHint::describe(
+					(string) $options->get( $group, $key ),
+					$group !== 'smtp' && ! $options->is_const_defined( $group, $key )
+				);
 			}
 		}
 

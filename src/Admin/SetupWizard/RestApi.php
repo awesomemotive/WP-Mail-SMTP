@@ -2,21 +2,18 @@
 
 namespace WPMailSMTP\Admin\SetupWizard;
 
-use Throwable;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WPMailSMTP\Admin\DomainChecker;
-use WPMailSMTP\Admin\EmailSendingErrors\EmailSendingErrors;
 use WPMailSMTP\Connect;
 use WPMailSMTP\Deprecated\Admin\SetupWizard\RestApi as DeprecatedMethods;
-use WPMailSMTP\EmailSendingDebug;
 use WPMailSMTP\Options;
-use WPMailSMTP\Providers\Preflight\Code as PreflightCode;
 use WPMailSMTP\Providers\Preflight\Finding as PreflightFinding;
 use WPMailSMTP\Providers\Preflight\PreflightInterface;
 use WPMailSMTP\Providers\Preflight\Throttle as PreflightThrottle;
 use WPMailSMTP\SettingsImport\SettingsImport;
+use WPMailSMTP\TestEmail\SendDiagnostics;
 use WPMailSMTP\TestEmail\TestEmail;
 use WPMailSMTP\UsageTracking\UsageTracking;
 use WPMailSMTP\WP;
@@ -565,8 +562,6 @@ class RestApi {
 		$from_email = $options->get( 'mail', 'from_email' );
 		$domain     = '';
 
-		$started = time();
-
 		// Send the test mail. Domain check runs below with its own (warnings-tolerated)
 		// threshold, so we opt out of TestEmail's stricter no_issues() check.
 		$test_email = ( new TestEmail() )
@@ -589,7 +584,7 @@ class RestApi {
 				[
 					'sent'         => false,
 					'mailer'       => $mailer,
-					'failure'      => $this->get_send_failure( $started ),
+					'failure'      => $this->get_send_failure(),
 					'preflight'    => $this->get_failed_send_preflight( $mailer, $options ),
 					'domain_check' => null,
 				]
@@ -623,42 +618,12 @@ class RestApi {
 	 *
 	 * @since 4.10.0
 	 *
-	 * @param int $started Unix timestamp taken before the send.
-	 *
 	 * @return array
 	 */
-	private function get_send_failure( $started ) {
+	private function get_send_failure() {
 
 		// The wizard configures the primary connection and sends the test on it.
-		$record = EmailSendingDebug::get( 'primary' );
-
-		$failure = [
-			'error_key'      => '',
-			'error_code'     => '',
-			'error_message'  => '',
-			'error_log_html' => '',
-			'steps'          => [],
-		];
-
-		// A record predating this send describes an earlier failure, not this one.
-		if ( empty( $record['occurred_at'] ) || (int) $record['occurred_at'] < $started ) {
-			return $failure;
-		}
-
-		foreach ( [ 'error_key', 'error_code', 'error_message' ] as $field ) {
-			if ( isset( $record[ $field ] ) ) {
-				$failure[ $field ] = (string) $record[ $field ];
-			}
-		}
-
-		$errors = new EmailSendingErrors();
-		$info   = $errors->get_local_failure_info( $record );
-
-		// `steps` is on every registry entry and on the generic fallback bundle.
-		$failure['error_log_html'] = $errors->build_error_log( $record );
-		$failure['steps']          = array_values( (array) $info['steps'] );
-
-		return $failure;
+		return ( new SendDiagnostics() )->get_failure( 'primary' );
 	}
 
 	/**
@@ -673,13 +638,7 @@ class RestApi {
 	 */
 	private function get_domain_check( $domain_checker ) {
 
-		$results = (array) $domain_checker->get_results();
-
-		return [
-			'success' => ! empty( $results['success'] ),
-			'message' => isset( $results['message'] ) ? (string) $results['message'] : '',
-			'checks'  => ! empty( $results['checks'] ) ? array_values( (array) $results['checks'] ) : [],
-		];
+		return ( new SendDiagnostics() )->get_domain_check( $domain_checker );
 	}
 
 	/**
@@ -705,12 +664,12 @@ class RestApi {
 
 		if (
 			defined( $mailer_specific_constant_name ) &&
-			is_email( constant( $mailer_specific_constant_name ) )
+			WP::is_email( constant( $mailer_specific_constant_name ) )
 		) {
 			$to_email = constant( $mailer_specific_constant_name );
 		} elseif (
 			defined( 'WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT' ) &&
-			is_email( \WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT )
+			WP::is_email( \WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT )
 		) {
 			$to_email = \WPMS_SETUP_WIZARD_TEST_EMAIL_RECIPIENT;
 		}
@@ -799,17 +758,8 @@ class RestApi {
 	 */
 	private function get_failed_send_preflight( $mailer, $options ) {
 
-		$preflight = wp_mail_smtp()->get_providers()->get_preflight( $mailer );
-
-		if ( ! $preflight instanceof PreflightInterface ) {
-			return null;
-		}
-
 		// Outside the preflight route's throttle: the send already reached the provider.
-		return [
-			'findings' => $this->run_preflight( $preflight, (array) $options->get_group( $mailer ) ),
-			'checked'  => true,
-		];
+		return ( new SendDiagnostics() )->get_preflight( $mailer, (array) $options->get_group( $mailer ) );
 	}
 
 	/**
@@ -824,12 +774,7 @@ class RestApi {
 	 */
 	private function run_preflight( $preflight, $config ) {
 
-		try {
-			return $preflight->run( $config )->to_array();
-		} catch ( Throwable $exception ) {
-			// A provider bug must not cost the user their place in the wizard.
-			return [ ( new PreflightFinding( PreflightCode::UNEXPECTED_RESPONSE, null, PreflightFinding::INCONCLUSIVE ) )->to_array() ];
-		}
+		return ( new SendDiagnostics() )->run_preflight( $preflight, $config );
 	}
 
 	/**

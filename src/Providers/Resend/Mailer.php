@@ -60,13 +60,13 @@ class Mailer extends MailerAbstract {
 	 */
 	public function set_from( $email, $name ) {
 
-		if ( ! filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			return;
 		}
 
 		$this->set_body_param(
 			[
-				'from' => $this->address_format( [ $email, $name ] ),
+				'from' => $this->format_address( [ $email, $name ] ),
 			]
 		);
 	}
@@ -100,11 +100,11 @@ class Mailer extends MailerAbstract {
 			// Iterate over all emails for each type.
 			// There might be multiple cc/to/bcc emails.
 			foreach ( $emails as $email ) {
-				if ( ! isset( $email[0] ) || ! filter_var( $email[0], FILTER_VALIDATE_EMAIL ) ) {
+				if ( ! isset( $email[0] ) || ! WP::is_email( $email[0] ) ) {
 					continue;
 				}
 
-				$data[ $type ][] = $this->address_format( $email );
+				$data[ $type ][] = $this->format_address( $email );
 			}
 		}
 
@@ -129,11 +129,11 @@ class Mailer extends MailerAbstract {
 		$data = [];
 
 		foreach ( $emails as $email ) {
-			if ( ! isset( $email[0] ) || ! filter_var( $email[0], FILTER_VALIDATE_EMAIL ) ) {
+			if ( ! isset( $email[0] ) || ! WP::is_email( $email[0] ) ) {
 				continue;
 			}
 
-			$data[] = $this->address_format( $email );
+			$data[] = $this->format_address( $email );
 		}
 
 		if ( ! empty( $data ) ) {
@@ -447,28 +447,5 @@ class Mailer extends MailerAbstract {
 		          ( ! empty( $options['api_key'] ) ? esc_html__( 'Yes', 'wp-mail-smtp' ) : esc_html__( 'No', 'wp-mail-smtp' ) );
 
 		return implode( '<br>', $text );
-	}
-
-	/**
-	 * Prepare address param.
-	 *
-	 * @since 4.7.0
-	 *
-	 * @param array $address Address array.
-	 *
-	 * @return array
-	 */
-	private function address_format( $address ) {
-
-		$email = isset( $address[0] ) ? $address[0] : false;
-		$name  = isset( $address[1] ) ? $address[1] : false;
-
-		$result = $email;
-
-		if ( ! empty( $name ) ) {
-			$result = "$name <$email>";
-		}
-
-		return $result;
 	}
 }

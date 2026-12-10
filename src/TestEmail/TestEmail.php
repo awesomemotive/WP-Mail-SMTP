@@ -2,8 +2,14 @@
 
 namespace WPMailSMTP\TestEmail;
 
+use ReflectionClass;
+use WP_Error;
 use WPMailSMTP\Admin\DomainChecker;
+use WPMailSMTP\Conflicts;
 use WPMailSMTP\ConnectionInterface;
+use WPMailSMTP\EmailSendingDebug;
+use WPMailSMTP\MailCatcherInterface;
+use WPMailSMTP\WP;
 
 /**
  * Class TestEmail.
@@ -59,6 +65,24 @@ class TestEmail {
 	 * @const string
 	 */
 	const CONTEXT_SETUP_WIZARD = 'WPMailSMTP/Admin/SetupWizard/Test';
+
+	/**
+	 * Debug info prefix of a failure record for a test email that bypassed WP Mail SMTP.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @const string
+	 */
+	const MAILER_REPLACED_DEBUG_PREFIX = 'Replaced mailer: ';
+
+	/**
+	 * Error key of a failure record for a test email that bypassed WP Mail SMTP.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @const string
+	 */
+	private const MAILER_REPLACED_ERROR_KEY = 'mailer_replaced';
 
 	/**
 	 * Caller context. Drives the X-Mailer-Type header read by MailCatcherTrait,
@@ -263,9 +287,10 @@ class TestEmail {
 	 *
 	 * @return int|null Result constant (SUCCESS, FAILED, FAILED_DOMAIN_CHECK), or null when validation failed.
 	 */
-	public function send( $recipient ) { // phpcs:ignore WPForms.PHP.HooksMethod.InvalidPlaceForAddingHooks -- Paired add_filter/remove_filter scope the HTML content-type to this single test send only; moving them to hooks() would change behavior.
+	public function send( $recipient ) { // phpcs:ignore WPForms.PHP.HooksMethod.InvalidPlaceForAddingHooks -- Paired add/remove hooks scope the HTML content-type and the wp_mail_failed capture to this single test send.
 
-		$recipient = filter_var( wp_unslash( $recipient ), FILTER_VALIDATE_EMAIL );
+		$recipient = wp_unslash( $recipient );
+		$recipient = WP::is_email( $recipient ) ? $recipient : false;
 
 		if ( empty( $recipient ) ) {
 			return null;
@@ -275,7 +300,10 @@ class TestEmail {
 			$this->connection = wp_mail_smtp()->get_connections_manager()->get_primary_connection();
 		}
 
-		$phpmailer = wp_mail_smtp()->get_processor()->get_phpmailer();
+		wp_mail_smtp()->get_processor()->get_phpmailer();
+
+		// The plugin mailer clears this too, but only when it runs.
+		EmailSendingDebug::clear( $this->connection->get_id() );
 
 		$subject = sprintf(
 			/* translators: %1$s - plugin name (WP Mail SMTP), %2$s - email address a test email will be sent to. */
@@ -297,6 +325,13 @@ class TestEmail {
 			$headers[] = 'Content-Type: text/html';
 		}
 
+		$wp_mail_error = null;
+		$capture_error = static function ( $error ) use ( &$wp_mail_error ) {
+			$wp_mail_error = $error;
+		};
+
+		add_action( 'wp_mail_failed', $capture_error );
+
 		// Send the test mail.
 		$result = wp_mail(
 			$recipient,
@@ -305,14 +340,20 @@ class TestEmail {
 			$headers
 		);
 
+		remove_action( 'wp_mail_failed', $capture_error );
+
 		if ( $this->is_html ) {
 			remove_filter( 'wp_mail_content_type', [ __CLASS__, 'set_test_html_content_type' ] );
 		}
 
+		$foreign_mailer_class = $this->get_replaced_mailer_class();
+
+		$this->record_unrecorded_failure( $result, $foreign_mailer_class, $wp_mail_error );
+
 		/*
 		 * Notify a user about the results.
 		 */
-		if ( $result ) {
+		if ( $result && empty( $foreign_mailer_class ) ) {
 			if ( $this->run_domain_check ) {
 				$connection_options = $this->connection->get_options();
 				$mailer             = $connection_options->get( 'mail', 'mailer' );
@@ -326,7 +367,8 @@ class TestEmail {
 
 				$this->domain_checker = new DomainChecker( $mailer, $email, $domain, $this->connection );
 
-				$this->result = $this->domain_checker->no_issues() ? self::SUCCESS : self::FAILED_DOMAIN_CHECK;
+				// A check that couldn't run says nothing about deliverability, so the send counts as a plain success.
+				$this->result = $this->domain_checker->no_issues() || $this->domain_checker->is_unavailable() ? self::SUCCESS : self::FAILED_DOMAIN_CHECK;
 			} else {
 				$this->result = self::SUCCESS;
 			}
@@ -344,6 +386,115 @@ class TestEmail {
 		do_action( 'wp_mail_smtp_test_email_send_after', $this ); // phpcs:ignore WPForms.PHP.ValidateHooks.InvalidHookName -- Hook name drops the repeated namespace/class segment per project convention.
 
 		return $this->result;
+	}
+
+	/**
+	 * Record a failed test email the plugin mailer left no record for.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param bool          $is_sent              Whether wp_mail() reported the email as sent.
+	 * @param string        $foreign_mailer_class Class of the object that replaced the plugin mailer, or empty string.
+	 * @param WP_Error|null $wp_mail_error        Error passed to `wp_mail_failed` during the send.
+	 */
+	private function record_unrecorded_failure( $is_sent, $foreign_mailer_class, $wp_mail_error ) {
+
+		if ( ! empty( $foreign_mailer_class ) ) {
+			$this->record_failure(
+				sprintf(
+					/* translators: %s - plugin name, or a description with the PHP class name. */
+					__( 'The test email bypassed WP Mail SMTP: %s replaced the WordPress mailer while the email was being sent.', 'wp-mail-smtp' ),
+					$this->get_mailer_owner_label( $foreign_mailer_class )
+				),
+				self::MAILER_REPLACED_ERROR_KEY,
+				// Untranslated, so the failure registry can match it on any site language.
+				self::MAILER_REPLACED_DEBUG_PREFIX . $foreign_mailer_class
+			);
+		} elseif ( ! $is_sent && empty( EmailSendingDebug::get( $this->connection->get_id() ) ) ) {
+			// The send failed before the plugin mailer ran, so it left no record.
+			$this->record_failure(
+				$wp_mail_error instanceof WP_Error
+					? $wp_mail_error->get_error_message()
+					: __( 'wp_mail() returned false (no further detail available).', 'wp-mail-smtp' )
+			);
+		}
+	}
+
+	/**
+	 * Record a test email failure the plugin mailer did not record, so it reports like any other.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $error_message     Human-readable error message.
+	 * @param string $error_key         Composite error key, or empty string when none.
+	 * @param string $mailer_debug_info Mailer debug info, or empty string when none.
+	 */
+	private function record_failure( $error_message, $error_key = '', $mailer_debug_info = '' ) {
+
+		$connection_options = $this->connection->get_options();
+		$conflicts          = new Conflicts();
+
+		EmailSendingDebug::set(
+			$this->connection->get_id(),
+			[
+				'occurred_at'       => time(),
+				'context'           => 'test',
+				'status'            => 'failed',
+				'mailer'            => $connection_options->get( 'mail', 'mailer' ),
+				'error_code'        => '',
+				'error_key'         => $error_key,
+				'error_message'     => $error_message,
+				'debug_event_id'    => false,
+				'wp_version'        => get_bloginfo( 'version' ),
+				'is_multisite'      => is_multisite(),
+				'php_version'       => PHP_VERSION,
+				'plugin_version'    => WPMS_PLUGIN_VER,
+				'constants_enabled' => $connection_options->is_const_enabled(),
+				'conflicts'         => $conflicts->is_detected() ? $conflicts->get_all_conflict_names() : [],
+				'mailer_debug_info' => $mailer_debug_info,
+				'smtp_debug_info'   => '',
+			]
+		);
+	}
+
+	/**
+	 * Get a readable name for whoever defined a PHP class: the plugin, mu-plugin or theme name, or the class name.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $class_name Class name.
+	 *
+	 * @return string
+	 */
+	private function get_mailer_owner_label( $class_name ) {
+
+		$initiator = WP::get_initiator( (string) ( new ReflectionClass( $class_name ) )->getFileName() );
+
+		// A plain PHPMailer is defined in WP Core, but it is another plugin or theme that created it.
+		if ( ! empty( $initiator['name'] ) && in_array( $initiator['type'], [ 'plugin', 'mu-plugin', 'theme' ], true ) ) {
+			return $initiator['name'];
+		}
+
+		/* translators: %s - PHP class name. */
+		return sprintf( __( 'Another plugin or theme (class %s)', 'wp-mail-smtp' ), $class_name );
+	}
+
+	/**
+	 * Get the class of the object that replaced the MailCatcher in the global PHPMailer.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string Empty when the global holds the MailCatcher or no object.
+	 */
+	private function get_replaced_mailer_class() {
+
+		global $phpmailer;
+
+		if ( ! is_object( $phpmailer ) || $phpmailer instanceof MailCatcherInterface ) {
+			return '';
+		}
+
+		return get_class( $phpmailer );
 	}
 
 	/**

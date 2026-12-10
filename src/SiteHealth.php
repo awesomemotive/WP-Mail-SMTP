@@ -103,6 +103,11 @@ class SiteHealth {
 			'test'  => [ $this, 'db_tables_test' ],
 		);
 
+		$tests['direct']['wp_mail_smtp_uploads_writable'] = [
+			'label' => esc_html__( 'Is WP Mail SMTP uploads directory writable?', 'wp-mail-smtp' ),
+			'test'  => [ $this, 'uploads_writable_test' ],
+		];
+
 		$tests['async']['wp_mail_smtp_email_domain_check'] = array(
 			'label' => esc_html__( 'Is email domain configured properly?', 'wp-mail-smtp' ),
 			'test'  => 'email_domain_check_test',
@@ -304,6 +309,58 @@ class SiteHealth {
 						],
 					]
 				)
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Perform the test for checking if the plugin uploads directory and its subdirectories are writable.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return array
+	 */
+	public function uploads_writable_test() {
+
+		$result = [
+			'label'       => esc_html__( 'WP Mail SMTP uploads directory is writable', 'wp-mail-smtp' ),
+			'status'      => 'good',
+			'badge'       => [
+				'label' => $this->get_label(),
+				'color' => self::BADGE_COLOR,
+			],
+			'description' => sprintf(
+				'<p>%s</p>',
+				esc_html__( 'WP Mail SMTP stores some files, such as email attachments, in its uploads directory, and it looks like the server can write to it.', 'wp-mail-smtp' )
+			),
+			'actions'     => '',
+			'test'        => 'wp_mail_smtp_uploads_writable',
+		];
+
+		$dir_status = Uploads::upload_dir();
+
+		if ( ! is_wp_error( $dir_status ) ) {
+			$subdirs = glob( trailingslashit( $dir_status['path'] ) . '*', GLOB_ONLYDIR );
+
+			foreach ( is_array( $subdirs ) ? $subdirs : [] as $subdir ) {
+				$dir_status = Uploads::upload_dir( basename( $subdir ) );
+
+				if ( is_wp_error( $dir_status ) ) {
+					break;
+				}
+			}
+		}
+
+		if ( is_wp_error( $dir_status ) ) {
+			$result['label']          = esc_html__( 'WP Mail SMTP uploads directory is not writable', 'wp-mail-smtp' );
+			$result['status']         = 'recommended';
+			$result['badge']['color'] = 'orange';
+			$result['description']    = sprintf(
+				'<p>%s</p><p>%s</p>',
+				esc_html( $dir_status->get_error_message() ),
+				esc_html__( 'Features that store files in this directory, such as email attachments, won\'t work until the server can write to it.', 'wp-mail-smtp' )
 			);
 		}
 

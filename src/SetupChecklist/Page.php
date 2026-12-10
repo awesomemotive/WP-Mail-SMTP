@@ -208,7 +208,7 @@ class Page {
 			$badge_label   = $section['is_complete'] ? __( 'Complete', 'wp-mail-smtp' ) : __( 'Incomplete', 'wp-mail-smtp' );
 			?>
 			<section class="<?php echo esc_attr( implode( ' ', $section_classes ) ); ?>" data-section="<?php echo esc_attr( $section['id'] ); ?>">
-				<div class="wpms-card__head wpms-setup-checklist-section__header">
+				<div class="wpms-card__head wpms-setup-checklist-section__header" data-control="expand_section">
 					<h2 class="wpms-card__title"><?php echo esc_html( $section['title'] ); ?></h2>
 					<?php
 					printf(
@@ -235,7 +235,7 @@ class Page {
 		<?php endforeach; ?>
 
 		<?php if ( ! empty( $features ) ) : ?>
-		<section class="wpms-card wpms-setup-checklist-promo" data-promo="features">
+		<section class="wpms-card wpms-setup-checklist-promo" data-promo="pro_features" data-section="pro_features">
 			<?php
 			$this->promos->render_header(
 				'wpms-setup-checklist-promo-features',
@@ -257,12 +257,13 @@ class Page {
 		</section>
 		<?php endif; ?>
 
-		<section class="wpms-card wpms-setup-checklist-promo" data-promo="growth-tools">
+		<section class="wpms-card wpms-setup-checklist-promo" data-promo="growth_tools" data-section="recommended_partner_plugins">
 			<?php
 			$this->promos->render_header(
 				'wpms-setup-checklist-promo-growth-tools',
 				__( 'Set Up Recommended Growth Tools', 'wp-mail-smtp' ),
-				__( 'Take your website to the next level with our sister plugins.', 'wp-mail-smtp' )
+				__( 'Take your website to the next level with our sister plugins.', 'wp-mail-smtp' ),
+				'expand_section'
 			);
 			?>
 			<div class="wpms-setup-checklist-promo__body" id="wpms-setup-checklist-promo-growth-tools">
@@ -279,7 +280,7 @@ class Page {
 		</section>
 
 		<div class="wpms-setup-checklist-footer">
-			<a href="#" class="wpms-setup-checklist-dismiss" data-action="dismiss">
+			<a href="#" class="wpms-setup-checklist-dismiss" data-action="dismiss" data-control="complete_checklist">
 				<?php esc_html_e( 'Complete Setup Checklist', 'wp-mail-smtp' ); ?>
 			</a>
 		</div>
@@ -298,6 +299,9 @@ class Page {
 	 * @param array $item Item view-model: `id`, `title`, `description` (may carry inline
 	 *                    markup, so it renders through `wp_kses_post()`), `is_complete`,
 	 *                    `status_label`, `form`, `learn_more` (optional `label`/`url`),
+	 *                    `feature` (optional, the feature its clicks report),
+	 *                    `mailer` (optional, the mailer slug it reports as a click property),
+	 *                    `plugin` (optional, the partner plugin slug it reports as a click property),
 	 *                    and `ctas` (array of resolved, render-ready CTAs).
 	 */
 	private function render_item( array $item ): void {
@@ -317,7 +321,7 @@ class Page {
 		];
 
 		?>
-		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-item="<?php echo esc_attr( $item['id'] ); ?>">
+		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-item-id="<?php echo esc_attr( $item['id'] ); ?>"<?php echo empty( $item['feature'] ) ? '' : ' data-prop-feature="' . esc_attr( $item['feature'] ) . '"'; ?><?php echo empty( $item['mailer'] ) ? '' : ' data-prop-mailer="' . esc_attr( $item['mailer'] ) . '"'; ?><?php echo empty( $item['plugin'] ) ? '' : ' data-prop-plugin="' . esc_attr( $item['plugin'] ) . '"'; ?>>
 			<span class="<?php echo esc_attr( implode( ' ', $check_classes ) ); ?>" aria-hidden="true"></span>
 			<div class="wpms-setup-checklist-item__body">
 				<span class="screen-reader-text"><?php echo esc_html( $item['status_label'] ); ?></span>
@@ -380,6 +384,7 @@ class Page {
 	 *                   `modifier` (button colour variant), `action` plus `plugin` (drive the
 	 *                   install JS handler), `reload` (reload the page on AJAX success),
 	 *                   `icon_after` (Iconify utility classes for a trailing glyph),
+	 *                   `control` (action id for click attribution, printed only on an active CTA),
 	 *                   `class` (extra classes, e.g. a `js-` hook an existing handler binds to),
 	 *                   `data` (extra data attributes keyed by attribute name without the `data-`
 	 *                   prefix), `disabled` (render as inert: no href, no click handlers, greyed
@@ -460,7 +465,7 @@ class Page {
 
 		$data = [];
 
-		foreach ( [ 'action', 'plugin' ] as $key ) {
+		foreach ( [ 'action', 'plugin', 'control' ] as $key ) {
 			if ( ! empty( $cta[ $key ] ) ) {
 				$data[ $key ] = $cta[ $key ];
 			}
@@ -518,6 +523,9 @@ class Page {
 		return [
 			'type'         => 'item',
 			'id'           => $item['id'],
+			'feature'      => $item['feature'] ?? '',
+			'mailer'       => $item['mailer'] ?? '',
+			'plugin'       => $item['plugin'] ?? '',
 			'title'        => $item['title'],
 			'description'  => $item['description'],
 			'is_complete'  => $is_complete,

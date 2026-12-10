@@ -129,6 +129,7 @@
 #wp-mail-smtp .wpms-email-detective-body[data-phase="waiting"] > .wpms-email-detective-state[data-state="loading"],
 #wp-mail-smtp .wpms-email-detective-body[data-phase="received"] > .wpms-email-detective-state[data-state="loading"],
 #wp-mail-smtp .wpms-email-detective-body[data-phase="send_failed"] > .wpms-email-detective-state[data-state="send_failed"],
+#wp-mail-smtp .wpms-email-detective-body[data-phase="start_failed"] > .wpms-email-detective-state[data-state="start_failed"],
 #wp-mail-smtp .wpms-email-detective-body[data-phase="not_delivered"] > .wpms-email-detective-state[data-state="not_delivered"],
 #wp-mail-smtp .wpms-email-detective-body[data-phase="lead_sent"] > .wpms-email-detective-state[data-state="lead_sent"],
 #wp-mail-smtp .wpms-email-detective-body[data-phase="unlocked"] > .wpms-email-detective-state[data-state="unlocked"],
@@ -477,6 +478,7 @@
   }
 
 #wp-mail-smtp .wpms-email-detective-body[data-phase="send_failed"] ~ .wpms-email-detective-footer,
+#wp-mail-smtp .wpms-email-detective-body[data-phase="start_failed"] ~ .wpms-email-detective-footer,
 #wp-mail-smtp .wpms-email-detective-body[data-phase="not_delivered"] ~ .wpms-email-detective-footer,
 #wp-mail-smtp .wpms-email-detective-body[data-phase="lead_sent"] ~ .wpms-email-detective-footer,
 #wp-mail-smtp .wpms-email-detective-body[data-phase="unlocked"] ~ .wpms-email-detective-footer,

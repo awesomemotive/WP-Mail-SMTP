@@ -317,6 +317,51 @@ $config = [
 
 			return $content;
 		},
+
+		/**
+		 * Replace spl_object_hash(), deprecated in PHP 8.6, with spl_object_id() in aws-sdk-php and aws-crt-php.
+		 * Their AWS SDK version is pinned below the releases that fixed it, and these call sites only use the
+		 * value as an identity label or array key, so the integer id is a drop-in replacement.
+		 *
+		 * @param string $filePath The path of the current file.
+		 * @param string $prefix   The prefix to be used.
+		 * @param string $content  The content of the specific file.
+		 *
+		 * @return string The modified content.
+		 */
+		function( $file_path, $prefix, $content ) {
+			if (
+				strpos( $file_path, 'aws/aws-sdk-php/src/HandlerList.php' ) !== false ||
+				strpos( $file_path, 'aws/aws-sdk-php/src/TraceMiddleware.php' ) !== false ||
+				strpos( $file_path, 'aws/aws-crt-php/src/AWS/CRT/NativeResource.php' ) !== false
+			) {
+				return str_replace( 'spl_object_hash(', 'spl_object_id(', $content );
+			}
+
+			return $content;
+		},
+
+		/**
+		 * Cast the error code and status code array keys to strings in the aws-sdk-php retry deciders. Both can be
+		 * null, and PHP 8.6 deprecates null as an array offset. A null key looked up "" before, so this keeps the
+		 * behavior.
+		 *
+		 * @param string $filePath The path of the current file.
+		 * @param string $prefix   The prefix to be used.
+		 * @param string $content  The content of the specific file.
+		 *
+		 * @return string The modified content.
+		 */
+		function( $file_path, $prefix, $content ) {
+			if (
+				strpos( $file_path, 'aws/aws-sdk-php/src/RetryMiddleware.php' ) !== false ||
+				strpos( $file_path, 'aws/aws-sdk-php/src/RetryMiddlewareV2.php' ) !== false
+			) {
+				return preg_replace( '/\[\$(error|result)->(getAwsErrorCode|getStatusCode)\(\)\]/', '[(string) \$$1->$2()]', $content );
+			}
+
+			return $content;
+		},
 	],
 
 	/*

@@ -272,11 +272,11 @@ class DebugEventsTab extends PageAbstract {
 			<!-- Debug Events -->
 			<div id="wp-mail-smtp-setting-row-debug_event_types" class="wp-mail-smtp-setting-row wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label">
-					<label for="wp-mail-smtp-setting-debug_event_types">
+					<label id="wp-mail-smtp-setting-debug_event_types-label">
 						<?php esc_html_e( 'Event Types', 'wp-mail-smtp' ); ?>
 					</label>
 				</div>
-				<div class="wp-mail-smtp-setting-field">
+				<div class="wp-mail-smtp-setting-field" role="group" aria-labelledby="wp-mail-smtp-setting-debug_event_types-label">
 					<?php
 					UI::toggle(
 						[
@@ -363,6 +363,16 @@ class DebugEventsTab extends PageAbstract {
 
 		// All the sanitization is done there.
 		$this->options->set( $data, false, false );
+
+		/**
+		 * Fires after the Debug Events settings are saved.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param array  $data Post data specific for the plugin.
+		 * @param string $slug Tab slug.
+		 */
+		do_action( 'wp_mail_smtp_admin_pages_debug_events_tab_process_post_after', $data, $this->get_slug() );
 
 		WP::add_admin_notice(
 			esc_html__( 'Settings were successfully saved.', 'wp-mail-smtp' ),
@@ -481,23 +491,31 @@ class DebugEventsTab extends PageAbstract {
 		);
 		?>
 
-		<div class="notice-inline notice-error">
+		<div class="notice-inline notice-error" data-section="missing_tables_notice">
 			<h3><?php esc_html_e( 'Debug Events are Not Installed Correctly', 'wp-mail-smtp' ); ?></h3>
 
 			<p>
 				<?php
 				if ( ! empty( $error_message ) ) {
 					echo wp_kses(
-						sprintf( /* translators: %1$s - create missing tables link; %2$s - contact support link. */
-							__( 'WP Mail SMTP is using custom database tables for some of its features. In order to work properly, the custom tables should be created, and it seems they are missing. Please try to <a href="%1$s">create the missing DB tables by clicking on this link</a>. If this issue persists, please <a href="%2$s" target="_blank" rel="noopener noreferrer">contact our support</a> and provide the error message below:', 'wp-mail-smtp' ),
+						sprintf(
+							UI::add_link_attributes(
+								/* translators: %1$s - create missing tables link; %2$s - contact support link. */
+								__( 'WP Mail SMTP is using custom database tables for some of its features. In order to work properly, the custom tables should be created, and it seems they are missing. Please try to <a href="%1$s">create the missing DB tables by clicking on this link</a>. If this issue persists, please <a href="%2$s" target="_blank" rel="noopener noreferrer">contact our support</a> and provide the error message below:', 'wp-mail-smtp' ),
+								[
+									'%1$s' => 'create_missing_tables',
+									'%2$s' => 'contact_support',
+								]
+							),
 							esc_url( $create_missing_tables_url ),
 							esc_url( $contact_support_url )
 						),
 						[
 							'a' => [
-								'href'   => [],
-								'target' => [],
-								'rel'    => [],
+								'href'         => [],
+								'target'       => [],
+								'rel'          => [],
+								'data-control' => [],
 							],
 						]
 					);
@@ -505,16 +523,24 @@ class DebugEventsTab extends PageAbstract {
 					echo '<code>' . esc_html( $error_message ) . '</code>';
 				} else {
 					echo wp_kses(
-						sprintf( /* translators: %1$s - create missing tables link; %2$s - contact support link. */
-							__( 'WP Mail SMTP is using custom database tables for some of its features. In order to work properly, the custom tables should be created, and it seems they are missing. Please try to <a href="%1$s">create the missing DB tables by clicking on this link</a>. If this issue persists, please <a href="%2$s" target="_blank" rel="noopener noreferrer">contact our support</a>.', 'wp-mail-smtp' ),
+						sprintf(
+							UI::add_link_attributes(
+								/* translators: %1$s - create missing tables link; %2$s - contact support link. */
+								__( 'WP Mail SMTP is using custom database tables for some of its features. In order to work properly, the custom tables should be created, and it seems they are missing. Please try to <a href="%1$s">create the missing DB tables by clicking on this link</a>. If this issue persists, please <a href="%2$s" target="_blank" rel="noopener noreferrer">contact our support</a>.', 'wp-mail-smtp' ),
+								[
+									'%1$s' => 'create_missing_tables',
+									'%2$s' => 'contact_support',
+								]
+							),
 							esc_url( $create_missing_tables_url ),
 							esc_url( $contact_support_url )
 						),
 						[
 							'a' => [
-								'href'   => [],
-								'target' => [],
-								'rel'    => [],
+								'href'         => [],
+								'target'       => [],
+								'rel'          => [],
+								'data-control' => [],
 							],
 						]
 					);

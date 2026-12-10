@@ -7,6 +7,7 @@ use WPMailSMTP\PartnerPlugins\Plugins\WPCode;
 use WPMailSMTP\Integrations\WPCode\RegisterLibrary;
 use WPMailSMTP\Integrations\WPCode\SnippetsProvider;
 use WPMailSMTP\WP;
+use WPMailSMTP\Helpers\UI;
 
 /**
  * Code Snippets tab: surfaces the plugin's WPCode library snippets.
@@ -286,19 +287,20 @@ class CodeSnippetsTab extends PageAbstract {
 		?>
 		<div class="wp-mail-smtp-wpcode">
 			<div class="wp-mail-smtp-wpcode-container <?php echo sanitize_html_class( $container_class ); ?>">
-				<div class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-content section-heading wp-mail-smtp-section-heading--has-divider wp-mail-smtp-wpcode-header">
+				<div class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-content section-heading wp-mail-smtp-section-heading--has-divider wp-mail-smtp-wpcode-header" data-section="header" data-prop-plugin="<?php echo esc_attr( $this->get_plugin()->get_slug() ); ?>">
 					<div class="wp-mail-smtp-setting-field">
 						<h2><?php esc_html_e( 'Code Snippets', 'wp-mail-smtp' ); ?></h2>
 						<p>
 							<?php
 							printf(
 								wp_kses( /* translators: %s - WPCode library website URL. */
-									__( 'Using WPCode, you can install WP Mail SMTP code snippets with 1 click directly from this page or the <a href="%s" target="_blank" rel="noopener noreferrer">WPCode library</a>.', 'wp-mail-smtp' ),
+									UI::add_link_attributes( __( 'Using WPCode, you can install WP Mail SMTP code snippets with 1 click directly from this page or the <a href="%s" target="_blank" rel="noopener noreferrer">WPCode library</a>.', 'wp-mail-smtp' ), [ '%s' => 'view_snippet_library' ] ),
 									[
 										'a' => [
-											'href'   => [],
-											'rel'    => [],
-											'target' => [],
+											'href'         => [],
+											'rel'          => [],
+											'target'       => [],
+											'data-control' => [],
 										],
 									]
 								),
@@ -315,7 +317,7 @@ class CodeSnippetsTab extends PageAbstract {
 				</div>
 
 				<div id="wp-mail-smtp-wpcode-snippets-list">
-					<div class="list">
+					<div class="list" data-section="snippet_list">
 						<?php foreach ( $snippets as $snippet ) : ?>
 							<?php $this->render_snippet_card( $snippet, $wpcode_active, $wpcode_url, $activate_required, $wpcode_path ); ?>
 						<?php endforeach; ?>
@@ -326,22 +328,38 @@ class CodeSnippetsTab extends PageAbstract {
 				</div>
 			</div>
 
-			<?php if ( $display_fallback ) : ?>
-				<div class="wp-mail-smtp-wpcode-fallback">
-					<img class="wp-mail-smtp-wpcode-fallback-icons" src="<?php echo esc_url( wp_mail_smtp()->assets_url . '/images/recommendations/plugins/wpcode/logo.svg' ); ?>" alt="">
-					<div class="wp-mail-smtp-wpcode-fallback-title">
-						<?php esc_html_e( 'Please Install WPCode to Use the Snippet Library', 'wp-mail-smtp' ); ?>
-					</div>
-					<div class="wp-mail-smtp-wpcode-fallback-description">
-						<?php esc_html_e( 'Using WPCode, you can install WP Mail SMTP code snippets with 1 click right from this page.', 'wp-mail-smtp' ); ?>
-					</div>
-					<button class="wp-mail-smtp-btn wp-mail-smtp-btn-lg wp-mail-smtp-btn-orange wp-mail-smtp-wpcode-fallback-install-plugin"
-						data-action="install" data-plugin="<?php echo esc_url( $wpcode_url ); ?>">
-						<?php esc_html_e( 'Install & Activate WPCode', 'wp-mail-smtp' ); ?>
-					</button>
-					<a href="<?php echo esc_url( $this->get_plugin()->get_wporg_url() ); ?>" class="wp-mail-smtp-wpcode-fallback-link"><?php esc_html_e( 'Learn more about WPCode', 'wp-mail-smtp' ); ?></a>
-				</div>
-			<?php endif; ?>
+			<?php
+			if ( $display_fallback ) {
+				$this->render_fallback( $wpcode_url, $activate_required );
+			}
+			?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Output the overlay shown when the snippet library is unavailable.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $wpcode_url        WPCode download URL.
+	 * @param bool   $activate_required Whether WPCode is installed but inactive.
+	 */
+	private function render_fallback( $wpcode_url, $activate_required ) {
+		?>
+		<div class="wp-mail-smtp-wpcode-fallback" data-section="install_overlay" data-prop-plugin="<?php echo esc_attr( $this->get_plugin()->get_slug() ); ?>">
+			<img class="wp-mail-smtp-wpcode-fallback-icons" src="<?php echo esc_url( wp_mail_smtp()->assets_url . '/images/recommendations/plugins/wpcode/logo.svg' ); ?>" alt="">
+			<div class="wp-mail-smtp-wpcode-fallback-title">
+				<?php esc_html_e( 'Please Install WPCode to Use the Snippet Library', 'wp-mail-smtp' ); ?>
+			</div>
+			<div class="wp-mail-smtp-wpcode-fallback-description">
+				<?php esc_html_e( 'Using WPCode, you can install WP Mail SMTP code snippets with 1 click right from this page.', 'wp-mail-smtp' ); ?>
+			</div>
+			<button class="wp-mail-smtp-btn wp-mail-smtp-btn-lg wp-mail-smtp-btn-orange wp-mail-smtp-wpcode-fallback-install-plugin"
+				data-action="install" data-control="<?php echo esc_attr( $activate_required ? 'activate_partner_plugin' : 'install_partner_plugin' ); ?>" data-plugin="<?php echo esc_url( $wpcode_url ); ?>">
+				<?php esc_html_e( 'Install & Activate WPCode', 'wp-mail-smtp' ); ?>
+			</button>
+			<a href="<?php echo esc_url( $this->get_plugin()->get_wporg_url() ); ?>" class="wp-mail-smtp-wpcode-fallback-link"><?php esc_html_e( 'Learn more about WPCode', 'wp-mail-smtp' ); ?></a>
 		</div>
 		<?php
 	}
@@ -443,7 +461,7 @@ class CodeSnippetsTab extends PageAbstract {
 
 		$installed = ! empty( $snippet['installed'] );
 		?>
-		<div class="wp-mail-smtp-wpcode-snippet">
+		<div class="wp-mail-smtp-wpcode-snippet" data-prop-snippet-id="<?php echo absint( $snippet['library_id'] ); ?>">
 			<div class="wp-mail-smtp-wpcode-snippet-header">
 				<h3 class="wp-mail-smtp-wpcode-snippet-title"><?php echo esc_html( $snippet['title'] ); ?></h3>
 				<div class="wp-mail-smtp-wpcode-snippet-note"><?php echo esc_html( $snippet['note'] ); ?></div>
@@ -452,19 +470,21 @@ class CodeSnippetsTab extends PageAbstract {
 				<?php if ( $installed ) : ?>
 					<a href="<?php echo esc_url( $snippet['install'] ); ?>"
 						class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-grey wp-mail-smtp-wpcode-install-snippet"
-						data-action="edit">
+						data-action="edit" data-control="edit_snippet">
 						<?php esc_html_e( 'Edit Snippet', 'wp-mail-smtp' ); ?>
 					</a>
 				<?php else : ?>
 					<?php if ( $wpcode_active ) : ?>
 						<a href="<?php echo esc_url( $snippet['install'] ); ?>"
 							class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-secondary wp-mail-smtp-wpcode-install-snippet"
-							data-action="install">
+							data-action="install"
+							data-control="install_snippet">
 							<?php esc_html_e( 'Install Snippet', 'wp-mail-smtp' ); ?>
 						</a>
 					<?php elseif ( $activate_required ) : ?>
 						<a href="#"
 							class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-secondary wp-mail-smtp-wpcode-activate-plugin"
+							data-control="install_snippet"
 							data-library-id="<?php echo absint( $snippet['library_id'] ); ?>"
 							data-plugin="<?php echo esc_attr( $wpcode_path ); ?>">
 							<?php esc_html_e( 'Install Snippet', 'wp-mail-smtp' ); ?>
@@ -472,6 +492,7 @@ class CodeSnippetsTab extends PageAbstract {
 					<?php else : ?>
 						<a href="#"
 							class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-secondary wp-mail-smtp-wpcode-install-plugin"
+							data-control="install_snippet"
 							data-library-id="<?php echo absint( $snippet['library_id'] ); ?>"
 							data-plugin="<?php echo esc_url( $wpcode_url ); ?>">
 							<?php esc_html_e( 'Install Snippet', 'wp-mail-smtp' ); ?>
@@ -479,6 +500,7 @@ class CodeSnippetsTab extends PageAbstract {
 					<?php endif; ?>
 					<a href="#"
 						class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-grey wp-mail-smtp-wpcode-view-snippet"
+						data-control="view_snippet"
 						data-library-id="<?php echo absint( $snippet['library_id'] ); ?>"
 						data-install-url="<?php echo $wpcode_active ? esc_url( $snippet['install'] ) : ''; ?>"
 						data-plugin="<?php echo esc_url( $wpcode_url ); ?>">

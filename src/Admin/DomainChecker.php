@@ -97,16 +97,17 @@ class DomainChecker {
 			]
 		);
 
-		if ( is_wp_error( $response ) ) {
-			$this->results = [
-				'success' => false,
-				'message' => method_exists( $response, 'get_error_message' ) ?
-					$response->get_error_message() :
-					esc_html__( 'Something went wrong. Please try again later.', 'wp-mail-smtp' ),
-				'checks'  => [],
-			];
-		} else {
+		if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) < 500 ) {
 			$this->results = json_decode( wp_remote_retrieve_body( $response ), true );
+		}
+
+		if ( ! isset( $this->results['success'] ) ) {
+			$this->results = [
+				'success'     => false,
+				'unavailable' => true,
+				'message'     => esc_html__( 'Something went wrong. Please try again later.', 'wp-mail-smtp' ),
+				'checks'      => [],
+			];
 		}
 
 		DomainCheckState::record( $this, $this->connection );
@@ -172,6 +173,18 @@ class DomainChecker {
 	}
 
 	/**
+	 * Whether the check couldn't run because the API was unreachable or returned an unusable response.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return bool
+	 */
+	public function is_unavailable() {
+
+		return ! empty( $this->results['unavailable'] );
+	}
+
+	/**
 	 * Check if the domain checker has found any errors.
 	 *
 	 * @since 2.6.0
@@ -179,6 +192,11 @@ class DomainChecker {
 	 * @return bool
 	 */
 	public function has_errors() {
+
+		// A check that didn't run found nothing wrong with the domain.
+		if ( $this->is_unavailable() ) {
+			return false;
+		}
 
 		if ( empty( $this->results['success'] ) ) {
 			return true;
@@ -211,6 +229,10 @@ class DomainChecker {
 
 		if ( empty( $this->results['success'] ) ) {
 			return false;
+		}
+
+		if ( empty( $this->results['checks'] ) ) {
+			return true;
 		}
 
 		$no_issues = true;
@@ -290,7 +312,7 @@ class DomainChecker {
 		<div id="wp-mail-smtp-domain-check-details">
 			<h2><?php esc_html_e( 'Domain Check Results', 'wp-mail-smtp' ); ?></h2>
 
-			<?php if ( empty( $results['success'] ) ) : ?>
+			<?php if ( empty( $results['success'] ) && ! empty( $results['message'] ) ) : ?>
 				<div class="notice-inline <?php echo self::is_mailer_supported( $mailer ) ? 'notice-error' : 'notice-warning'; ?>">
 					<p><?php echo wp_kses( $results['message'], $allowed_html ); ?></p>
 				</div>

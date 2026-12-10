@@ -63,8 +63,9 @@ class GetDebugEventsAbility extends AbstractAbility {
 	public function get_input_schema() {
 
 		return [
-			'type'       => 'object',
-			'properties' => [
+			'type'                 => 'object',
+			'default'              => [],
+			'properties'           => [
 				'limit'    => [
 					'description' => esc_html__( 'Maximum number of events to return.', 'wp-mail-smtp' ),
 					'type'        => 'integer',
@@ -84,6 +85,7 @@ class GetDebugEventsAbility extends AbstractAbility {
 					'enum'        => [ 'error', 'debug' ],
 				],
 			],
+			'additionalProperties' => false,
 		];
 	}
 

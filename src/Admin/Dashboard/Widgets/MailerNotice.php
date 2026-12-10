@@ -39,6 +39,18 @@ class MailerNotice extends AbstractWidget {
 	}
 
 	/**
+	 * Get the usage tracking section of the widget's controls.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string
+	 */
+	protected function get_section(): string {
+
+		return 'setup_mailer_notice';
+	}
+
+	/**
 	 * Get the widget title. Empty: the card carries its own heading in the body,
 	 * not as a widget heading.
 	 *

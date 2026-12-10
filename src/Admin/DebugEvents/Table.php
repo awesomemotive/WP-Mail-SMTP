@@ -190,7 +190,7 @@ class Table extends \WP_List_Table {
 	public function column_event( $item ) {
 
 		return '<strong>' .
-			'<a href="#" data-event-id="' . esc_attr( $item->get_id() ) . '"' .
+			'<a href="#" data-control="view_debug_event" data-event-id="' . esc_attr( $item->get_id() ) . '"' .
 			' class="js-wp-mail-smtp-debug-event-preview row-title event-preview" title="' . esc_attr( $item->get_title() ) . '">' .
 				esc_html( $item->get_title() ) .
 			'</a>' .
@@ -565,7 +565,7 @@ class Table extends \WP_List_Table {
 		if ( current_user_can( wp_mail_smtp()->get_capability_manage_options() ) ) {
 			wp_nonce_field( 'wp_mail_smtp_debug_events', 'wp-mail-smtp-debug-events-nonce', false );
 			printf(
-				'<button id="wp-mail-smtp-delete-all-debug-events-button" type="button" class="button">%s</button>',
+				'<button id="wp-mail-smtp-delete-all-debug-events-button" type="button" class="button" data-control="delete_all_debug_events">%s</button>',
 				esc_html__( 'Delete All Events', 'wp-mail-smtp' )
 			);
 		}

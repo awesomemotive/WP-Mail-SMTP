@@ -87,11 +87,12 @@ trait InlineCards {
 		}
 
 		return [
-			'id'    => 'email_alerts',
-			'icon'  => 'fa6-solid--bell',
-			'title' => esc_html__( 'Set Up Email Alerts', 'wp-mail-smtp' ),
-			'text'  => esc_html__( 'A large share of your recent emails failed to send. Set up alerts to get notified the next time it happens.', 'wp-mail-smtp' ),
-			'cta'   => $this->access->is_pro() ? $this->get_email_alerts_cta() : $this->get_email_alerts_upgrade_cta(),
+			'id'      => 'email_alerts',
+			'feature' => 'email_alerts',
+			'icon'    => 'fa6-solid--bell',
+			'title'   => esc_html__( 'Set Up Email Alerts', 'wp-mail-smtp' ),
+			'text'    => esc_html__( 'A large share of your recent emails failed to send. Set up alerts to get notified the next time it happens.', 'wp-mail-smtp' ),
+			'cta'     => $this->access->is_pro() ? $this->get_email_alerts_cta() : $this->get_email_alerts_upgrade_cta(),
 		];
 	}
 
@@ -108,6 +109,7 @@ trait InlineCards {
 			'label'        => esc_html__( 'Set Up Alerts', 'wp-mail-smtp' ),
 			'url'          => add_query_arg( 'tab', 'alerts', wp_mail_smtp()->get_admin()->get_admin_page_url() ),
 			'target_blank' => false,
+			'control'      => 'manage_feature',
 		];
 	}
 

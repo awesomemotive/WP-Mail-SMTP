@@ -97,6 +97,7 @@ class Menu {
 		add_action( $menu_hook, [ $this, 'register' ], 11 );
 		add_action( $menu_hook, [ $this, 'reorder' ], PHP_INT_MAX );
 		add_action( 'admin_page_access_denied', [ $this, 'maybe_redirect_dismissed' ] );
+		add_action( 'wp_admin_page_not_found', [ $this, 'maybe_redirect_dismissed' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'print_styles' ] );
 	}
 
@@ -104,7 +105,9 @@ class Menu {
 	 * Send a dismissed checklist's page back to the plugin's main page.
 	 *
 	 * `reorder()` removes the submenu entry on dismissal, so core can no longer resolve
-	 * this page's parent and fires `admin_page_access_denied` before its own `wp_die()`.
+	 * this page and calls `wp_die()`. Before that it fires `admin_page_access_denied`, or
+	 * `wp_admin_page_not_found` on WordPress 7.2 and later, which checks that the page
+	 * exists before checking access.
 	 *
 	 * @since 4.10.0
 	 */

@@ -31,14 +31,15 @@ class Options extends OptionsAbstract {
 
 		$description = sprintf(
 			wp_kses( /* translators: %1$s - URL to SparkPost website. */
-				__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">SparkPost</a> is a transactional email provider that\'s trusted by big brands and small businesses. It sends more than 4 trillion emails each year and reports 99.9%% uptime. You can get started with the free test account that lets you send up to 500 emails per month.', 'wp-mail-smtp' ) .
+				UI::add_link_attributes( __( '<a href="%1$s" target="_blank" rel="noopener noreferrer">SparkPost</a> is a transactional email provider that\'s trusted by big brands and small businesses. It sends more than 4 trillion emails each year and reports 99.9%% uptime. You can get started with the free test account that lets you send up to 500 emails per month.', 'wp-mail-smtp' ), [ '%1$s' => 'open_provider_site' ] ) .
 				'<br><br>' .
 				/* translators: %2$s - URL to wpmailsmtp.com doc. */
-				__( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">SparkPost documentation</a>.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">SparkPost documentation</a>.', 'wp-mail-smtp' ), [ '%2$s' => 'open_doc' ] ),
 				[
 					'br' => true,
 					'a'  => [
 						'href'   => true,
+						'data-control' => true,
 						'rel'    => true,
 						'target' => true,
 					],
@@ -83,7 +84,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -116,7 +117,7 @@ class Options extends OptionsAbstract {
 
 					printf( /* translators: %s - API Key link. */
 						esc_html__( 'Follow this link to get an API Key from SparkPost: %s.', 'wp-mail-smtp' ),
-						'<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' .
 							esc_html__( 'Get API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);
@@ -126,11 +127,11 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Region -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-region" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-radio wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-region" data-sub-section="region" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-radio wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
-				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region"><?php esc_html_e( 'Region', 'wp-mail-smtp' ); ?></label>
+				<label id="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-label"><?php esc_html_e( 'Region', 'wp-mail-smtp' ); ?></label>
 			</div>
-			<div class="wp-mail-smtp-setting-field">
+			<div class="wp-mail-smtp-setting-field" role="radiogroup" aria-labelledby="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-label">
 
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-us">
 					<input type="radio" id="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-us"
@@ -161,10 +162,11 @@ class Options extends OptionsAbstract {
 					printf(
 						wp_kses(
 						/* translators: %s - URL to Mailgun.com page. */
-							__( '<a href="%s" rel="" target="_blank">More information</a> on SparkPost.', 'wp-mail-smtp' ),
+							UI::add_link_attributes( __( '<a href="%s" rel="" target="_blank">More information</a> on SparkPost.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 							[
 								'a' => [
 									'href'   => [],
+									'data-control' => [],
 									'rel'    => [],
 									'target' => [],
 								],

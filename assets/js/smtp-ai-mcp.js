@@ -48,7 +48,8 @@ WPMailSMTP.Admin.AiMcp = WPMailSMTP.Admin.AiMcp || ( function( document, window,
 
 			$( document )
 				.on( 'click', '.wp-mail-smtp-ai-mcp-wpvibe-button[data-action="install"]', app.onInstallClick )
-				.on( 'click', '.wp-mail-smtp-ai-mcp-wpvibe-button[data-action="activate"]', app.onActivateClick );
+				.on( 'click', '.wp-mail-smtp-ai-mcp-wpvibe-button[data-action="activate"]', app.onActivateClick )
+				.on( 'change', '.js-wp-mail-smtp-ai-mcp-write-toggle', app.onWriteToggleChange );
 		},
 
 		/**
@@ -68,6 +69,42 @@ WPMailSMTP.Admin.AiMcp = WPMailSMTP.Admin.AiMcp || ( function( document, window,
 			}, extra || {} );
 
 			return $.post( window.wp_mail_smtp.ajax_url, data );
+		},
+
+		/**
+		 * Write access toggle: save the new state, reverting the toggle if the save fails.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param {object} event The change event.
+		 */
+		onWriteToggleChange: function( event ) {
+
+			var $toggle   = $( event.currentTarget );
+			var isEnabled = $toggle.is( ':checked' );
+			var settings  = WPMailSMTP.Admin.Settings;
+
+			$toggle.prop( 'disabled', true );
+
+			app.post( { task: 'ai_mcp_write_toggle', enabled: isEnabled ? 1 : 0 } )
+				.done( function( response ) {
+
+					if ( response && response.success ) {
+						return;
+					}
+
+					$toggle.prop( 'checked', ! isEnabled );
+					settings.pluginInstall.showErrorModal( settings.extractAjaxError( response, window.wp_mail_smtp.ai_mcp_write_save_error ) );
+				} )
+				.fail( function( xhr ) {
+
+					$toggle.prop( 'checked', ! isEnabled );
+					settings.pluginInstall.showErrorModal( settings.extractAjaxError( xhr ? xhr.responseJSON : null, window.wp_mail_smtp.ai_mcp_write_save_error ) );
+				} )
+				.always( function() {
+
+					$toggle.prop( 'disabled', false );
+				} );
 		},
 
 		/**

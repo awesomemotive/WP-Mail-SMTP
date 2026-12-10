@@ -29,12 +29,19 @@ class Options extends OptionsAbstract {
 				'title'       => esc_html__( 'Mailgun', 'wp-mail-smtp' ),
 				'description' => sprintf(
 					wp_kses(
-						/* translators: %1$s - URL to mailgun.com; %2$s - URL to Mailgun documentation on wpmailsmtp.com */
-						__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mailgun</a> is a transactional email provider that offers a generous 3-month free trial. After that, it offers a \'Pay As You Grow\' plan that allows you to pay for what you use without committing to a fixed monthly rate.<br><br>To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mailgun documentation</a>.', 'wp-mail-smtp' ),
+						UI::add_link_attributes(
+							/* translators: %1$s - URL to mailgun.com; %2$s - URL to Mailgun documentation on wpmailsmtp.com. */
+							__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mailgun</a> is a transactional email provider that offers a generous 3-month free trial. After that, it offers a \'Pay As You Grow\' plan that allows you to pay for what you use without committing to a fixed monthly rate.<br><br>To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mailgun documentation</a>.', 'wp-mail-smtp' ),
+							[
+								'%1$s' => 'open_provider_site',
+								'%2$s' => 'open_doc',
+							]
+						),
 						array(
 							'br' => array(),
 							'a'  => array(
 								'href'   => array(),
+								'data-control' => [],
 								'rel'    => array(),
 								'target' => array(),
 							),
@@ -55,7 +62,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'Mailgun API Key', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -84,12 +91,13 @@ class Options extends OptionsAbstract {
 					<?php
 					echo wp_kses(
 						sprintf( /* translators: %s - API key URL. */
-							__( 'Follow this link to <a href="%s" target="_blank" rel="noopener noreferrer">get a Mailgun API Key</a>. Generate a key in the "Mailgun API Keys" section.', 'wp-mail-smtp' ),
+							UI::add_link_attributes( __( 'Follow this link to <a href="%s" target="_blank" rel="noopener noreferrer">get a Mailgun API Key</a>. Generate a key in the "Mailgun API Keys" section.', 'wp-mail-smtp' ), [ '%s' => 'open_provider_dashboard' ] ),
 							'https://app.mailgun.com/settings/api_security'
 						),
 						[
 							'a' => [
 								'href'   => [],
+								'data-control' => [],
 								'rel'    => [],
 								'target' => [],
 							],
@@ -101,7 +109,7 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Domain -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-domain" data-sub-section="domain" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-domain"><?php esc_html_e( 'Domain Name', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -116,7 +124,7 @@ class Options extends OptionsAbstract {
 					printf(
 						/* translators: %s - Domain Name link. */
 						esc_html__( 'Follow this link to get a Domain Name from Mailgun: %s.', 'wp-mail-smtp' ),
-						'<a href="https://app.mailgun.com/mg/sending/domains" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://app.mailgun.com/mg/sending/domains" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get a Domain Name', 'wp-mail-smtp' ) .
 						'</a>'
 					);
@@ -126,11 +134,11 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Region -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-region" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-radio wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-region" data-sub-section="region" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-radio wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
-				<label><?php esc_html_e( 'Region', 'wp-mail-smtp' ); ?></label>
+				<label id="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-label"><?php esc_html_e( 'Region', 'wp-mail-smtp' ); ?></label>
 			</div>
-			<div class="wp-mail-smtp-setting-field">
+			<div class="wp-mail-smtp-setting-field" role="radiogroup" aria-labelledby="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-label">
 
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-us">
 					<input type="radio" id="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-region-us"
@@ -157,10 +165,11 @@ class Options extends OptionsAbstract {
 					printf(
 						wp_kses(
 							/* translators: %s - URL to Mailgun.com page. */
-							__( '<a href="%s" rel="" target="_blank">More information</a> on Mailgun.com.', 'wp-mail-smtp' ),
+							UI::add_link_attributes( __( '<a href="%s" rel="" target="_blank">More information</a> on Mailgun.com.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 							array(
 								'a' => array(
 									'href'   => array(),
+									'data-control' => [],
 									'rel'    => array(),
 									'target' => array(),
 								),

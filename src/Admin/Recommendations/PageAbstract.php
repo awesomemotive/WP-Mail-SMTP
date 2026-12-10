@@ -169,19 +169,25 @@ abstract class PageAbstract {
 			return;
 		}
 
-		$button_format       = '<button class="button %3$s" data-plugin="%1$s" data-action="%4$s" data-provider="%5$s">%2$s</button>';
+		$controls            = [
+			'install'  => 'install_partner_plugin',
+			'activate' => 'activate_partner_plugin',
+		];
+		$button_format       = '<button class="button %3$s" data-plugin="%1$s" data-action="%4$s" data-provider="%5$s"%6$s>%2$s</button>';
 		$button_allowed_html = [
 			'button' => [
 				'class'         => true,
 				'data-plugin'   => true,
 				'data-action'   => true,
 				'data-provider' => true,
+				'data-control'  => true,
 			],
 		];
 
 		$is_url      = (bool) preg_match( '#^https?://#i', (string) $step['plugin'] );
 		$plugin_attr = $is_url ? esc_url( $step['plugin'] ) : esc_attr( $step['plugin'] );
-		$button      = sprintf( $button_format, $plugin_attr, esc_html( $step['button_text'] ), esc_attr( $step['button_class'] ), esc_attr( $step['button_action'] ), esc_attr( static::get_plugin_name() ) );
+		$control     = isset( $controls[ $step['button_action'] ] ) ? ' data-control="' . esc_attr( $controls[ $step['button_action'] ] ) . '"' : '';
+		$button      = sprintf( $button_format, $plugin_attr, esc_html( $step['button_text'] ), esc_attr( $step['button_class'] ), esc_attr( $step['button_action'] ), esc_attr( static::get_plugin_name() ), $control );
 
 		printf(
 			'<section class="step step-install">
@@ -227,7 +233,7 @@ abstract class PageAbstract {
 				<div>
 					<h2>%4$s</h2>
 					<p>%5$s</p>
-					<button class="button %6$s" data-url="%7$s">%8$s</button>
+					<button class="button %6$s" data-url="%7$s" data-control="set_up_partner_plugin">%8$s</button>
 				</div>
 			</section>',
 			esc_attr( $step['section_class'] ),

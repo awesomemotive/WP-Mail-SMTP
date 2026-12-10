@@ -65,6 +65,18 @@ abstract class AbstractWidget {
 	abstract public function get_id(): string;
 
 	/**
+	 * Get the usage tracking section of the widget's controls.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @return string
+	 */
+	protected function get_section(): string {
+
+		return $this->get_id();
+	}
+
+	/**
 	 * Get the widget title.
 	 *
 	 * @since 4.10.0
@@ -175,6 +187,7 @@ abstract class AbstractWidget {
 			'dashboard/widget',
 			[
 				'id'             => $this->get_id(),
+				'section'        => $this->get_section(),
 				'variant'        => $variant,
 				'extra_classes'  => $this->get_extra_classes( $variant, $data ),
 				'has_head'       => $this->get_title() !== '' || $has_settings,

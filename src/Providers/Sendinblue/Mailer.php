@@ -129,7 +129,7 @@ class Mailer extends MailerAbstract {
 	 */
 	public function set_from( $email, $name ) {
 
-		if ( ! filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			return;
 		}
 
@@ -175,7 +175,7 @@ class Mailer extends MailerAbstract {
 				$addr   = isset( $email[0] ) ? $email[0] : false;
 				$name   = isset( $email[1] ) ? $email[1] : false;
 
-				if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+				if ( ! WP::is_email( $addr ) ) {
 					continue;
 				}
 
@@ -265,7 +265,7 @@ class Mailer extends MailerAbstract {
 			$addr   = isset( $user[0] ) ? $user[0] : false;
 			$name   = isset( $user[1] ) ? $user[1] : false;
 
-			if ( ! filter_var( $addr, FILTER_VALIDATE_EMAIL ) ) {
+			if ( ! WP::is_email( $addr ) ) {
 				continue;
 			}
 
@@ -286,6 +286,7 @@ class Mailer extends MailerAbstract {
 	 * Set attachments for an email.
 	 *
 	 * @since 1.6.0
+	 * @since 4.11.0 Check the extension of the attachment name, not the stored file.
 	 *
 	 * @param array $attachments The array of attachments data.
 	 */
@@ -297,7 +298,7 @@ class Mailer extends MailerAbstract {
 
 		foreach ( $attachments as $attachment ) {
 
-			$ext = pathinfo( $attachment[1], PATHINFO_EXTENSION );
+			$ext = pathinfo( ! empty( $attachment[2] ) ? $attachment[2] : $attachment[1], PATHINFO_EXTENSION );
 
 			if ( ! in_array( $ext, $this->allowed_attach_ext, true ) ) {
 				continue;
@@ -353,8 +354,8 @@ class Mailer extends MailerAbstract {
 		parent::process_response( $response );
 
 		if ( $this->has_message_id() ) {
-			$this->phpmailer->MessageID = $this->response['body']->messageId;
-			$this->verify_sent_status   = true;
+			$this->phpmailer->addCustomHeader( 'X-Msg-ID', trim( $this->response['body']->messageId, '<>' ) );
+			$this->verify_sent_status = true;
 		}
 	}
 

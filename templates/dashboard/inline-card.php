@@ -5,7 +5,8 @@
  *
  * @since 4.10.0
  *
- * @var array $card Resolved card: id, icon, title, text, cta (label, url, target_blank).
+ * @var array $card Resolved card: id, icon, title, text, cta (label, url, target_blank, control),
+ *                  feature (optional, the feature the card reports for clicks, in place of its id).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 ?>
-<div class="wpms-dashboard-notice" data-card="<?php echo esc_attr( $card['id'] ); ?>">
+<div class="wpms-dashboard-notice" data-card-id="<?php echo esc_attr( $card['id'] ); ?>"<?php echo empty( $card['feature'] ) ? '' : ' data-prop-feature="' . esc_attr( $card['feature'] ) . '"'; ?>>
 	<div class="wpms-icon-tile wpms-icon-tile--framed wpms-icon-tile--accent wpms-dashboard-notice__icon">
 		<i class="wpms:icon-[<?php echo esc_attr( $card['icon'] ); ?>] wpms:text-[20px]" aria-hidden="true"></i>
 	</div>
@@ -26,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<a class="wpms-text-link wpms-text-link--arrow wpms-text-link--xs"
 				href="<?php echo esc_url( $card['cta']['url'] ); ?>"
+				<?php echo empty( $card['cta']['control'] ) ? '' : 'data-control="' . esc_attr( $card['cta']['control'] ) . '"'; ?>
 				<?php echo empty( $card['cta']['target_blank'] ) ? '' : 'target="_blank" rel="noopener noreferrer"'; ?>>
 				<span class="wpms-text-link__label"><?php echo esc_html( $card['cta']['label'] ); ?></span>
 				<i class="wpms-text-link__icon wpms:icon-[fa6-solid--arrow-right] wpms:w-[12px] wpms:h-[12px]" aria-hidden="true"></i>
@@ -33,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</span>
 	</div>
 
-	<button type="button" class="wpms-icon-btn wpms-dashboard-notice__dismiss js-wpms-dashboard-notice-dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
+	<button type="button" class="wpms-icon-btn wpms-dashboard-notice__dismiss js-wpms-dashboard-notice-dismiss" data-control="dismiss_inline_card" aria-label="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
 		<i class="wpms:icon-[fa6-solid--xmark] wpms:text-[14px]" aria-hidden="true"></i>
 	</button>
 </div>

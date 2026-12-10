@@ -35,15 +35,16 @@ class Options extends OptionsAbstract {
 
 		$description = sprintf(
 			wp_kses( /* translators: %1$s - URL to Mandrill website. */
-				__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mandrill</a> is a transactional email API for MailChimp users. It is a reliable, scalable, and secure delivery API for transactional emails. Mandrill requires a paid monthly subscription to send emails.', 'wp-mail-smtp' ) .
+				UI::add_link_attributes( __( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Mandrill</a> is a transactional email API for MailChimp users. It is a reliable, scalable, and secure delivery API for transactional emails. Mandrill requires a paid monthly subscription to send emails.', 'wp-mail-smtp' ), [ '%1$s' => 'open_provider_site' ] ) .
 				'<br><br>' .
 				/* translators: %2$s - URL to wpmailsmtp.com doc. */
-				__( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mandrill documentation</a>.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( 'To get started, read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Mandrill documentation</a>.', 'wp-mail-smtp' ), [ '%2$s' => 'open_doc' ] ),
 				[
 					'strong' => true,
 					'br'     => true,
 					'a'      => [
 						'href'   => true,
+						'data-control' => true,
 						'rel'    => true,
 						'target' => true,
 					],
@@ -83,7 +84,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -113,7 +114,7 @@ class Options extends OptionsAbstract {
 					printf(
 						/* translators: %s - API key link. */
 						esc_html__( 'Follow this link to get an API Key from Mandrill: %s.', 'wp-mail-smtp' ),
-						'<a href="' . esc_url( $get_api_key_url ) . '" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="' . esc_url( $get_api_key_url ) . '" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);

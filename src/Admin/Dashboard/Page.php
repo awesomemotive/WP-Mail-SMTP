@@ -139,6 +139,7 @@ class Page {
 			'wp_mail_smtp_setup_checklist',
 			[
 				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'source'   => 'dashboard',
 				'plugins'  => [
 					'installing' => esc_html__( 'Installing…', 'wp-mail-smtp' ),
 					'activating' => esc_html__( 'Activating…', 'wp-mail-smtp' ),

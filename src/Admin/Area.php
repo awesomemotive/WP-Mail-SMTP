@@ -407,14 +407,19 @@ class Area {
 		}
 
 		if ( ! wp_mail_smtp()->is_pro() ) {
-			add_submenu_page(
+			$upgrade_hook = add_submenu_page(
 				self::SLUG,
 				esc_html__( 'Upgrade to Pro', 'wp-mail-smtp' ),
 				esc_html__( 'Upgrade to Pro', 'wp-mail-smtp' ),
 				$access_capability,
-				// phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-				esc_url( wp_mail_smtp()->get_upgrade_link( [ 'medium' => 'admin-menu', 'content' => 'Upgrade to Pro' ] ) )
+				self::SLUG . '-upgrade',
+				'__return_null'
 			);
+
+			// The page hook starts with the translated menu title, so use the one WP returns.
+			if ( $upgrade_hook ) {
+				add_action( 'load-' . $upgrade_hook, [ $this, 'redirect_upgrade_pro_menu' ] );
+			}
 		}
 	}
 
@@ -479,7 +484,7 @@ class Area {
 					<!-- Network wide setting -->
 					<div id="wp-mail-smtp-setting-row-multisite" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-multisite wp-mail-smtp-clear">
 						<div class="wp-mail-smtp-setting-label">
-							<label for="wp-mail-smtp-setting-multisite-settings-control"><?php esc_html_e( 'Settings control', 'wp-mail-smtp' ); ?></label>
+							<label><?php esc_html_e( 'Settings control', 'wp-mail-smtp' ); ?></label>
 						</div>
 						<div class="wp-mail-smtp-setting-field">
 							<input name="wp-mail-smtp[general][nw_product_edu]" type="checkbox" value="true" id="wp-mail-smtp-setting-nw-product-edu" disabled>
@@ -589,12 +594,17 @@ class Area {
 		wp_enqueue_script(
 			'wp-mail-smtp-admin',
 			wp_mail_smtp()->assets_url . '/js/smtp-admin' . WP::asset_min() . '.js',
-			[ 'jquery', 'underscore' ],
+			[ 'jquery', 'underscore', 'wp-a11y' ],
 			WPMS_PLUGIN_VER,
 			false
 		);
 
 		$script_data = [
+			// Plain text for wp.a11y.speak(), which writes textContent: HTML entities would be read aloud.
+			'a11y'                    => [
+				'url_copied'        => __( 'The URL has been copied to your clipboard.', 'wp-mail-smtp' ),
+				'error_code_copied' => __( 'The error code has been copied to your clipboard.', 'wp-mail-smtp' ),
+			],
 			'text_provider_remove'    => esc_html__( 'Are you sure you want to reset the current provider connection? You will need to immediately create a new one to be able to send emails.', 'wp-mail-smtp' ),
 			'text_settings_not_saved' => esc_html__( 'Changes that you made to the settings are not saved!', 'wp-mail-smtp' ),
 			'default_mailer_notice'   => [
@@ -662,6 +672,7 @@ class Area {
 				'btn_ok'             => esc_html__( 'OK', 'wp-mail-smtp' ),
 			],
 			'dismiss_error'           => esc_html__( 'Could not dismiss the notice. Please try again.', 'wp-mail-smtp' ),
+			'ai_mcp_write_save_error' => esc_html__( 'Could not save the setting. Please try again.', 'wp-mail-smtp' ),
 			'hide_delivery_errors'    => [
 				'title'         => esc_html__( 'Are you sure?', 'wp-mail-smtp' ),
 				'content'       => wp_kses(
@@ -1093,7 +1104,7 @@ class Area {
 	 * Tabs registered under the Tools parent page.
 	 *
 	 * The AI MCP tab registers only on WP 6.9+, where the Abilities API exists
-	 * and the plugin's read-only abilities are available for AI clients to use.
+	 * and the plugin's abilities are available for AI clients to use.
 	 *
 	 * @since 4.9.0
 	 *
@@ -1341,6 +1352,10 @@ class Area {
 				Pages\AboutTab::ajax_plugin_activate();
 				break;
 
+			case 'ai_mcp_write_toggle':
+				Pages\AiMcpTab::ajax_save_write_enabled();
+				break;
+
 			case 'notice_dismiss':
 				$dismissal_response = $this->dismiss_notice_via_ajax();
 
@@ -1543,6 +1558,38 @@ class Area {
 	}
 
 	/**
+	 * Redirect the "Upgrade to Pro" WP menu link to the upgrade page.
+	 *
+	 * @since 4.11.0
+	 */
+	public function redirect_upgrade_pro_menu() {
+
+		if ( ! current_user_can( wp_mail_smtp()->get_capability_manage_options() ) ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$referrer_screen = isset( $_GET['referrer_screen'] ) ? sanitize_key( $_GET['referrer_screen'] ) : '';
+		$referrer_tab    = isset( $_GET['referrer_tab'] ) ? sanitize_key( $_GET['referrer_tab'] ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		$utm_content = 'Upgrade to Pro';
+
+		if ( ! empty( $referrer_screen ) ) {
+			$utm_content .= ' - ' . $referrer_screen;
+		}
+
+		if ( ! empty( $referrer_tab ) ) {
+			$utm_content .= ' -- ' . $referrer_tab;
+		}
+
+		// The upgrade page is external, so `wp_safe_redirect()` can't be used.
+		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		wp_redirect( wp_mail_smtp()->get_upgrade_link( [ 'medium' => 'admin-menu', 'content' => $utm_content ] ) );
+		exit;
+	}
+
+	/**
 	 * Define inline styles for "Upgrade to Pro" left sidebar menu item.
 	 *
 	 * @since 3.4.0
@@ -1560,7 +1607,7 @@ class Area {
 			array_filter(
 				$submenu[ self::SLUG ],
 				function ( $item ) {
-					return strpos( urldecode( $item[2] ), 'wpmailsmtp.com/lite-upgrade' ) !== false;
+					return $item[2] === self::SLUG . '-upgrade';
 				}
 			)
 		);
@@ -1578,14 +1625,21 @@ class Area {
 			$submenu[ self::SLUG ][ $upgrade_link_position ][] = 'wp-mail-smtp-sidebar-upgrade-pro';
 		}
 
-		$current_screen      = get_current_screen();
-		$upgrade_utm_content = $current_screen === null ? 'Upgrade to Pro' : 'Upgrade to Pro - ' . $current_screen->base;
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$upgrade_utm_content = empty( $_GET['tab'] ) ? $upgrade_utm_content : $upgrade_utm_content . ' -- ' . sanitize_key( $_GET['tab'] );
+		$current_screen = get_current_screen();
 
-		// Add the correct utm_content to the menu item.
-		$submenu[ self::SLUG ][ $upgrade_link_position ][2] =
-			esc_url( wp_mail_smtp()->get_upgrade_link( [ 'medium' => 'admin-menu', 'content' => $upgrade_utm_content ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$submenu[ self::SLUG ][ $upgrade_link_position ][2] = esc_url(
+			add_query_arg(
+				array_filter(
+					[
+						'page'            => self::SLUG . '-upgrade',
+						'referrer_screen' => $current_screen === null ? '' : $current_screen->base,
+						// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+						'referrer_tab'    => isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : '',
+					]
+				),
+				'admin.php'
+			)
+		);
 		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		// Output inline styles.
@@ -1727,7 +1781,7 @@ class Area {
 		$title = esc_html__( 'Made with ♥ by the WP Mail SMTP team', 'wp-mail-smtp' );
 		$links = [
 			[
-				'url'    => wp_mail_smtp()->is_pro() ?
+				'url'     => wp_mail_smtp()->is_pro() ?
 					wp_mail_smtp()->get_utm_url(
 						'https://wpmailsmtp.com/account/support/',
 						[
@@ -1735,42 +1789,46 @@ class Area {
 							'content' => 'Contact Support',
 						]
 					) : 'https://wordpress.org/support/plugin/wp-mail-smtp/',
-				'text'   => esc_html__( 'Support', 'wp-mail-smtp' ),
-				'target' => '_blank',
+				'text'    => esc_html__( 'Support', 'wp-mail-smtp' ),
+				'target'  => '_blank',
+				'control' => 'contact_support',
 			],
 			[
-				'url'    => wp_mail_smtp()->get_utm_url(
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/',
 					[
 						'medium'  => 'Plugin Footer',
 						'content' => 'Plugin Documentation',
 					]
 				),
-				'text'   => esc_html__( 'Docs', 'wp-mail-smtp' ),
-				'target' => '_blank',
+				'text'    => esc_html__( 'Docs', 'wp-mail-smtp' ),
+				'target'  => '_blank',
+				'control' => 'open_all_docs',
 			],
 		];
 
 		if ( ! wp_mail_smtp()->is_white_labeled() ) {
 			$links[] = [
-				'url'  => $this->get_admin_page_url( self::SLUG . '-about' ),
-				'text' => esc_html__( 'Free Plugins', 'wp-mail-smtp' ),
+				'url'     => $this->get_admin_page_url( self::SLUG . '-about' ),
+				'text'    => esc_html__( 'Free Plugins', 'wp-mail-smtp' ),
+				'control' => 'view_about_page',
 			];
 		}
 
 		$links_count = count( $links );
 		?>
-		<div class="wp-mail-smtp-footer-promotion">
+		<div class="wp-mail-smtp-footer-promotion" data-section="admin_footer">
 			<p><?php echo esc_html( $title ); ?></p>
 			<ul class="wp-mail-smtp-footer-promotion-links">
 			<?php foreach ( $links as $key => $item ) : ?>
 				<li>
 					<?php
 					printf(
-						'<a href="%1$s"%2$s>%3$s</a>',
+						'<a href="%1$s"%2$s data-control="%4$s">%3$s</a>',
 						esc_url( $item['url'] ),
 						isset( $item['target'] ) ? ' target="' . esc_attr( $item['target'] ) . '" rel="noopener noreferrer"' : '',
-						esc_html( $item['text'] )
+						esc_html( $item['text'] ),
+						esc_attr( $item['control'] )
 					);
 
 					if ( $links_count !== $key + 1 ) {
@@ -1782,7 +1840,7 @@ class Area {
 			</ul>
 			<ul class="wp-mail-smtp-footer-promotion-social">
 				<li>
-					<a href="https://www.facebook.com/wpmailsmtp" target="_blank" rel="noopener noreferrer">
+					<a href="https://www.facebook.com/wpmailsmtp" target="_blank" rel="noopener noreferrer" data-control="open_social_profile" data-prop-network="facebook">
 						<svg width="16" height="16" aria-hidden="true">
 							<path fill="#A7AAAD" d="M16 8.05A8.02 8.02 0 0 0 8 0C3.58 0 0 3.6 0 8.05A8 8 0 0 0 6.74 16v-5.61H4.71V8.05h2.03V6.3c0-2.02 1.2-3.15 3-3.15.9 0 1.8.16 1.8.16v1.98h-1c-1 0-1.31.62-1.31 1.27v1.49h2.22l-.35 2.34H9.23V16A8.02 8.02 0 0 0 16 8.05Z"/>
 						</svg>
@@ -1790,7 +1848,7 @@ class Area {
 					</a>
 				</li>
 				<li>
-					<a href="https://x.com/wpmailsmtp" target="_blank" rel="noopener noreferrer">
+					<a href="https://x.com/wpmailsmtp" target="_blank" rel="noopener noreferrer" data-control="open_social_profile" data-prop-network="x">
 						<svg width="17" height="17" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 							<path fill="#A7AAAD" d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"/>
 						</svg>
@@ -1798,7 +1856,7 @@ class Area {
 					</a>
 				</li>
 				<li>
-					<a href="https://youtube.com/playlist?list=PLt2XcSO7dFmCUMO0ky46Od6U2oSaiNodP" target="_blank" rel="noopener noreferrer">
+					<a href="https://youtube.com/playlist?list=PLt2XcSO7dFmCUMO0ky46Od6U2oSaiNodP" target="_blank" rel="noopener noreferrer" data-control="open_social_profile" data-prop-network="youtube">
 						<svg width="17" height="16" aria-hidden="true">
 							<path fill="#A7AAAD" d="M16.63 3.9a2.12 2.12 0 0 0-1.5-1.52C13.8 2 8.53 2 8.53 2s-5.32 0-6.66.38c-.71.18-1.3.78-1.49 1.53C0 5.2 0 8.03 0 8.03s0 2.78.37 4.13c.19.75.78 1.3 1.5 1.5C3.2 14 8.51 14 8.51 14s5.28 0 6.62-.34c.71-.2 1.3-.75 1.49-1.5.37-1.35.37-4.13.37-4.13s0-2.81-.37-4.12Zm-9.85 6.66V5.5l4.4 2.53-4.4 2.53Z"/>
 						</svg>

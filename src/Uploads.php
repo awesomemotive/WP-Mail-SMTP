@@ -4,6 +4,7 @@ namespace WPMailSMTP;
 
 use WP_Error;
 use WP_Filesystem_Direct;
+use WPMailSMTP\Deprecated\Uploads as DeprecatedMethods;
 
 /**
  * WPMailSMTP uploads.
@@ -13,6 +14,13 @@ use WP_Filesystem_Direct;
 class Uploads {
 
 	/**
+	 * Backward-compatibility methods relocated from this class.
+	 *
+	 * @since 4.11.0
+	 */
+	use DeprecatedMethods;
+
+	/**
 	 * Uploads dir name.
 	 *
 	 * @since 4.1.1
@@ -20,73 +28,146 @@ class Uploads {
 	const ROOT_FOLDER_NAME = 'wp-mail-smtp';
 
 	/**
-	 * Get WPMailSMTP upload root path (e.g. /wp-content/uploads/wp-mail-smtp).
+	 * Get a WPMailSMTP upload directory path and URL, creating it with its protection files if needed.
 	 *
 	 * @since 2.8.0
+	 * @since 4.11.0 Added the `$subdir`, `$create_dir` and `$is_private` parameters.
 	 *
-	 * @return array|WP_Error WPMailSMTP upload root path (no trailing slash).
+	 * @param string $subdir     Subdirectory relative to the WPMailSMTP upload directory, or empty for the directory itself.
+	 * @param bool   $create_dir Whether to create the directory and check that it's writable.
+	 * @param bool   $is_private Whether to deny all web access to the subdirectory.
+	 *
+	 * @return array|WP_Error Directory path (no trailing slash) and URL. When `$create_dir` is false, an error only if the uploads directory is unknown.
 	 */
-	public static function upload_dir() {
+	public static function upload_dir( $subdir = '', $create_dir = true, $is_private = false ) {
 
-		$upload_dir = wp_upload_dir();
+		$upload_root = self::get_upload_root( $create_dir );
 
-		if ( ! empty( $upload_dir['error'] ) ) {
-			return new WP_Error( 'wp_upload_dir_error', $upload_dir['error'] );
+		if ( is_wp_error( $upload_root ) ) {
+			return $upload_root;
 		}
 
-		$dir = self::ROOT_FOLDER_NAME;
+		$dir = [
+			'path' => untrailingslashit( trailingslashit( $upload_root['path'] ) . $subdir ),
+			'url'  => untrailingslashit( trailingslashit( $upload_root['url'] ) . $subdir ),
+		];
 
-		$upload_root = trailingslashit( realpath( $upload_dir['basedir'] ) ) . $dir;
-
-		/**
-		 * Filters upload dir path.
-		 *
-		 * @since 2.8.0
-		 *
-		 * @param string $upload_root Upload dir path.
-		 */
-		$custom_uploads_root = apply_filters( 'wp_mail_smtp_uploads_upload_dir_root', $upload_root );
-		if ( wp_is_writable( $custom_uploads_root ) ) {
-			$upload_root = $custom_uploads_root;
+		if ( ! $create_dir ) {
+			return $dir;
 		}
 
-		if ( ! file_exists( $upload_root ) && ! wp_mkdir_p( $custom_uploads_root ) ) {
+		foreach ( array_unique( [ $upload_root['path'], $dir['path'] ] ) as $path ) {
+			$is_dir_ready = self::prepare_dir( $path );
+
+			if ( is_wp_error( $is_dir_ready ) ) {
+				return $is_dir_ready;
+			}
+
+			self::create_index_file( $path );
+		}
+
+		self::create_htaccess_file( $upload_root['path'] );
+
+		if ( $is_private ) {
+			self::create_deny_all_htaccess_file( $dir['path'] );
+		}
+
+		return $dir;
+	}
+
+	/**
+	 * Get the WPMailSMTP upload directory path and URL from the WordPress uploads directory.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param bool $create_dir Whether the directory is about to be created.
+	 *
+	 * @return array|WP_Error Directory path and URL.
+	 */
+	private static function get_upload_root( $create_dir ) {
+
+		// Don't let WP create the dated uploads folder, so any error here comes from an `upload_dir` filter.
+		$upload_dir = wp_upload_dir( null, false );
+
+		if ( empty( $upload_dir['basedir'] ) || ( $create_dir && ! empty( $upload_dir['error'] ) ) ) {
+			return new WP_Error(
+				'wp_upload_dir_error',
+				! empty( $upload_dir['error'] ) ? $upload_dir['error'] : __( 'Unable to locate the uploads directory.', 'wp-mail-smtp' )
+			);
+		}
+
+		$base_dir = realpath( $upload_dir['basedir'] );
+
+		if ( $base_dir === false ) {
+			$base_dir = $upload_dir['basedir'];
+		}
+
+		return [
+			/**
+			 * Filters upload dir path.
+			 *
+			 * @since 2.8.0
+			 *
+			 * @param string $upload_root Upload dir path.
+			 */
+			'path' => apply_filters( 'wp_mail_smtp_uploads_upload_dir_root', trailingslashit( $base_dir ) . self::ROOT_FOLDER_NAME ),
+			/**
+			 * Filters upload dir URL.
+			 *
+			 * @since 4.11.0
+			 *
+			 * @param string $upload_root_url Upload dir URL.
+			 */
+			'url'  => apply_filters( 'wp_mail_smtp_uploads_upload_dir_root_url', trailingslashit( $upload_dir['baseurl'] ) . self::ROOT_FOLDER_NAME ),
+		];
+	}
+
+	/**
+	 * Create a directory if it doesn't exist and check that it's writable.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $path Directory path.
+	 *
+	 * @return true|WP_Error
+	 */
+	private static function prepare_dir( $path ) {
+
+		if ( ! file_exists( $path ) && ! wp_mkdir_p( $path ) ) {
 			return new WP_Error(
 				'wp_mail_smtp_upload_dir_unable_create',
 				sprintf(
 				/* translators: %s: Directory path. */
 					__( 'Unable to create directory %s. Is its parent directory writable by the server?', 'wp-mail-smtp' ),
-					esc_html( $upload_root )
+					esc_html( $path )
 				)
 			);
 		}
 
-		if ( ! wp_is_writable( $custom_uploads_root ) ) {
+		if ( ! wp_is_writable( $path ) ) {
 			return new WP_Error(
 				'wp_mail_smtp_upload_dir_not_writable',
 				sprintf(
 				/* translators: %s: Directory path. */
 					__( 'Unable to write in WPMailSMTP upload directory %s. Is it writable by the server?', 'wp-mail-smtp' ),
-					esc_html( $upload_root )
+					esc_html( $path )
 				)
 			);
 		}
 
-		return [
-			'path' => $upload_root,
-			'url'  => trailingslashit( $upload_dir['baseurl'] ) . $dir,
-		];
+		return true;
 	}
 
-
 	/**
-	 * Create .htaccess file in the WPMailSMTP upload directory.
+	 * Create the .htaccess file that disables script execution in the WPMailSMTP upload directory.
 	 *
-	 * @since 2.8.0
+	 * @since 4.11.0
+	 *
+	 * @param string $upload_root WPMailSMTP upload directory path.
 	 *
 	 * @return bool True when the .htaccess file exists, false on failure.
 	 */
-	public static function create_upload_dir_htaccess_file() {
+	private static function create_htaccess_file( $upload_root ) {
 
 		/**
 		 * Filters create upload dir htaccess file.
@@ -99,13 +180,7 @@ class Uploads {
 			return false;
 		}
 
-		$upload_dir = self::upload_dir();
-
-		if ( is_wp_error( $upload_dir ) ) {
-			return false;
-		}
-
-		$htaccess_file = wp_normalize_path( trailingslashit( $upload_dir['path'] ) . '.htaccess' );
+		$htaccess_file = wp_normalize_path( trailingslashit( $upload_root ) . '.htaccess' );
 		$cache_key     = 'wp_mail_smtp_upload_dir_htaccess_file';
 
 		if ( is_file( $htaccess_file ) ) {
@@ -182,13 +257,13 @@ class Uploads {
 	/**
 	 * Create an .htaccess file that denies all web access in the specified directory, if it doesn't exist.
 	 *
-	 * @since 4.10.1
+	 * @since 4.11.0
 	 *
 	 * @param string $path Path to the directory.
 	 *
 	 * @return int|false Number of bytes that were written to the file, or false on failure.
 	 */
-	public static function create_deny_htaccess_file( $path ) {
+	private static function create_deny_all_htaccess_file( $path ) {
 
 		if ( ! is_dir( $path ) || is_link( $path ) ) {
 			return false;
@@ -206,15 +281,15 @@ class Uploads {
 	}
 
 	/**
-	 * Create index.html file in the specified directory if it doesn't exist.
+	 * Create an empty index.html file in the specified directory if it doesn't exist.
 	 *
-	 * @since 2.8.0
+	 * @since 4.11.0
 	 *
 	 * @param string $path Path to the directory.
 	 *
 	 * @return int|false Number of bytes that were written to the file, or false on failure.
 	 */
-	public static function create_index_html_file( $path ) {
+	private static function create_index_file( $path ) {
 
 		if ( ! is_dir( $path ) || is_link( $path ) ) {
 			return false;
@@ -240,11 +315,9 @@ class Uploads {
 	 */
 	public static function delete_upload_dir() {
 
-		// Get the upload dir.
-		$upload_dir = self::upload_dir();
+		$upload_dir = self::upload_dir( '', false );
 
-		// If there is an error, return.
-		if ( is_wp_error( $upload_dir ) ) {
+		if ( is_wp_error( $upload_dir ) || ! is_dir( $upload_dir['path'] ) ) {
 			return;
 		}
 

@@ -108,7 +108,7 @@ class Mailer extends MailerAbstract {
 	 */
 	public function set_from( $email, $name ) {
 
-		if ( ! filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			return;
 		}
 
@@ -150,7 +150,7 @@ class Mailer extends MailerAbstract {
 			// Iterate over all emails for each type.
 			// There might be multiple cc/to/bcc emails.
 			foreach ( $emails as $email ) {
-				if ( ! isset( $email[0] ) || ! filter_var( $email[0], FILTER_VALIDATE_EMAIL ) ) {
+				if ( ! isset( $email[0] ) || ! WP::is_email( $email[0] ) ) {
 					continue;
 				}
 
@@ -178,7 +178,7 @@ class Mailer extends MailerAbstract {
 
 		$email = array_shift( $emails );
 
-		if ( ! isset( $email[0] ) || ! filter_var( $email[0], FILTER_VALIDATE_EMAIL ) ) {
+		if ( ! isset( $email[0] ) || ! WP::is_email( $email[0] ) ) {
 			return;
 		}
 

@@ -4,6 +4,7 @@ namespace WPMailSMTP\Providers\SMTP;
 
 use WPMailSMTP\ConnectionInterface;
 use WPMailSMTP\Providers\OptionsAbstract;
+use WPMailSMTP\Helpers\UI;
 
 /**
  * Class SMTP.
@@ -29,11 +30,12 @@ class Options extends OptionsAbstract {
 				'description' => sprintf(
 					wp_kses(
 						/* translators: %s - URL to SMTP documentation. */
-						__( 'The Other SMTP option lets you send emails through an SMTP server instead of using a provider\'s API. This is easy and convenient, but it\'s less secure than the other mailers. Please note that your provider may not allow you to send a large number of emails. In that case, please use a different mailer.<br><br>To get started, read our <a href="%s" target="_blank" rel="noopener noreferrer">Other SMTP documentation</a>.', 'wp-mail-smtp' ),
+						UI::add_link_attributes( __( 'The Other SMTP option lets you send emails through an SMTP server instead of using a provider\'s API. This is easy and convenient, but it\'s less secure than the other mailers. Please note that your provider may not allow you to send a large number of emails. In that case, please use a different mailer.<br><br>To get started, read our <a href="%s" target="_blank" rel="noopener noreferrer">Other SMTP documentation</a>.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 						[
 							'br' => [],
 							'a'  => [
 								'href'   => [],
+								'data-control' => [],
 								'rel'    => [],
 								'target' => [],
 							],

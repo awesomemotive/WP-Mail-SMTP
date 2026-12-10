@@ -239,7 +239,7 @@ class Connections extends AbstractWidget {
 	 *
 	 * @since 4.10.0
 	 *
-	 * @return array Each entry: `[ 'label' => string, 'rows' => array ]`.
+	 * @return array Each entry: `[ 'id' => string, 'label' => string, 'rows' => array ]`.
 	 */
 	public function get_groups(): array {
 
@@ -260,6 +260,7 @@ class Connections extends AbstractWidget {
 	protected function get_primary_group() {
 
 		return [
+			'id'    => 'primary',
 			'label' => esc_html__( 'Primary', 'wp-mail-smtp' ),
 			'rows'  => [ $this->get_primary_group_row() ],
 		];
@@ -276,8 +277,10 @@ class Connections extends AbstractWidget {
 	protected function get_backup_group() {
 
 		return [
-			'label' => esc_html__( 'Backup', 'wp-mail-smtp' ),
-			'rows'  => [
+			'id'      => 'backup',
+			'feature' => 'backup_connections',
+			'label'   => esc_html__( 'Backup', 'wp-mail-smtp' ),
+			'rows'    => [
 				$this->get_locked_row(
 					esc_html__( 'No backup added', 'wp-mail-smtp' ),
 					esc_html__( 'Backup helps when primary fails', 'wp-mail-smtp' ),
@@ -298,8 +301,10 @@ class Connections extends AbstractWidget {
 	protected function get_additional_group() {
 
 		return [
-			'label' => esc_html__( 'Additional Connections', 'wp-mail-smtp' ),
-			'rows'  => [
+			'id'      => 'additional',
+			'feature' => 'additional_connections',
+			'label'   => esc_html__( 'Additional Connections', 'wp-mail-smtp' ),
+			'rows'    => [
 				$this->get_locked_row(
 					esc_html__( 'New Connection', 'wp-mail-smtp' ),
 					esc_html__( 'Setup a new mailer connection', 'wp-mail-smtp' ),
@@ -324,8 +329,9 @@ class Connections extends AbstractWidget {
 				'title'    => esc_html__( 'No primary connection', 'wp-mail-smtp' ),
 				'subtitle' => esc_html__( 'Connect a mailer to start sending emails', 'wp-mail-smtp' ),
 				'action'   => [
-					'label' => esc_html__( 'Connect', 'wp-mail-smtp' ),
-					'url'   => $this->get_settings_url(),
+					'label'   => esc_html__( 'Connect', 'wp-mail-smtp' ),
+					'url'     => $this->get_settings_url(),
+					'control' => 'configure_mailer',
 				],
 				'locked'   => false,
 			];
@@ -409,8 +415,9 @@ class Connections extends AbstractWidget {
 			'subtitle'  => $this->get_status_label( $row['status'] ),
 			'status'    => $row['status'],
 			'action'    => [
-				'label' => $row['cta_label'],
-				'url'   => $row['cta_url'],
+				'label'   => $row['cta_label'],
+				'url'     => $row['cta_url'],
+				'control' => 'manage_connection',
 			],
 			'locked'    => false,
 		];
@@ -513,11 +520,12 @@ class Connections extends AbstractWidget {
 		wp_mail_smtp_render(
 			'dashboard/widgets/connections',
 			[
-				'groups'    => $this->get_groups(),
-				'cta_label' => $is_mailer_configured
+				'groups'      => $this->get_groups(),
+				'cta_label'   => $is_mailer_configured
 					? esc_html__( 'Test Connections', 'wp-mail-smtp' )
 					: esc_html__( 'Setup Primary Connection', 'wp-mail-smtp' ),
-				'cta_url'   => $is_mailer_configured ? $this->get_test_connections_url() : $this->get_settings_url(),
+				'cta_url'     => $is_mailer_configured ? $this->get_test_connections_url() : $this->get_settings_url(),
+				'cta_control' => $is_mailer_configured ? 'send_test_email' : 'configure_mailer',
 			],
 			true
 		);

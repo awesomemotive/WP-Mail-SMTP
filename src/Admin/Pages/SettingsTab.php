@@ -127,7 +127,7 @@ class SettingsTab extends PageAbstract {
 		<!-- License Key -->
 		<div id="wp-mail-smtp-setting-row-license_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-license_key wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
-				<label for="wp-mail-smtp-setting-license_key"><?php esc_html_e( 'License Key', 'wp-mail-smtp' ); ?></label>
+				<label><?php esc_html_e( 'License Key', 'wp-mail-smtp' ); ?></label>
 			</div>
 			<div class="wp-mail-smtp-setting-field">
 				<?php
@@ -152,12 +152,12 @@ class SettingsTab extends PageAbstract {
 
 		<?php if ( ! is_network_admin() ) : ?>
 			<!-- Setup Wizard button -->
-			<div id="wp-mail-smtp-setting-row-setup-wizard-button" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-email wp-mail-smtp-clear">
+			<div id="wp-mail-smtp-setting-row-setup-wizard-button" data-section="setup_wizard" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-email wp-mail-smtp-clear">
 				<div class="wp-mail-smtp-setting-label">
-					<label for="wp-mail-smtp-setting-from_email"><?php esc_html_e( 'Setup Wizard', 'wp-mail-smtp' ); ?></label>
+					<label><?php esc_html_e( 'Setup Wizard', 'wp-mail-smtp' ); ?></label>
 				</div>
 				<div class="wp-mail-smtp-setting-field">
-					<a href="<?php echo esc_url( SetupWizardLauncher::get_url() ); ?>" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">
+					<a data-control="launch_setup_wizard" href="<?php echo esc_url( SetupWizardLauncher::get_url() ); ?>" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">
 						<?php esc_html_e( 'Launch Setup Wizard', 'wp-mail-smtp' ); ?>
 					</a>
 
@@ -339,7 +339,7 @@ class SettingsTab extends PageAbstract {
 					<?php foreach ( $screenshots as $screenshot ) : ?>
 						<div>
 							<a href="<?php echo esc_url( $screenshot['url'] ); ?>" data-lity data-lity-desc="<?php echo esc_attr( $screenshot['title'] ); ?>">
-								<img src="<?php echo esc_url( $screenshot['url_thumbnail'] ); ?>" alt="<?php esc_attr( $screenshot['title'] ); ?>">
+								<img src="<?php echo esc_url( $screenshot['url_thumbnail'] ); ?>" alt="<?php echo esc_attr( $screenshot['title'] ); ?>">
 							</a>
 							<span><?php echo esc_html( $screenshot['title'] ); ?></span>
 						</div>
@@ -457,8 +457,21 @@ class SettingsTab extends PageAbstract {
 		 */
 		$data = apply_filters( 'wp_mail_smtp_settings_tab_process_post', $data ); // phpcs:ignore WPForms.PHP.ValidateHooks.InvalidHookName
 
+		$options     = Options::init();
+		$old_options = $options->get_all();
+
 		// All the sanitization is done in Options class.
-		Options::init()->set( $data, false, false );
+		$options->set( $data, false, false );
+
+		/**
+		 * Fires after the General settings are saved.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param array $options     Options as they were saved.
+		 * @param array $old_options Options as they were before the save.
+		 */
+		do_action( 'wp_mail_smtp_admin_pages_settings_tab_process_post_after', $options->get_all(), $old_options );
 
 		$connection_settings->post_process( $data, $old_data );
 

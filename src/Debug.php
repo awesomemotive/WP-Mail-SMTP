@@ -14,7 +14,7 @@ use WPMailSMTP\Helpers\Helpers;
  * {@see EmailSendingDebug}.
  *
  * @since      1.2.0
- * @deprecated {VERSION}
+ * @deprecated 4.9.0
  */
 class Debug {
 
@@ -44,7 +44,7 @@ class Debug {
 	 * @since      1.2.0
 	 * @since      3.0.0 Start saving the Debug Event IDs, instead of error messages.
 	 * @since      3.5.0 Returns Event ID.
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @param mixed $message An array or string error message.
 	 *
@@ -88,7 +88,7 @@ class Debug {
 	 * {@see EmailSendingDebug::clear()}.
 	 *
 	 * @since      1.2.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 */
 	public static function clear() {
 
@@ -130,7 +130,7 @@ class Debug {
 	 * For per-connection send failure state, use {@see EmailSendingDebug::get()}.
 	 *
 	 * @since      1.2.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @return array
 	 */
@@ -172,7 +172,7 @@ class Debug {
 	 * keyed by connection id and read the `error_message` field.
 	 *
 	 * @since      1.2.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @return string
 	 */
@@ -194,7 +194,7 @@ class Debug {
 	 * callers don't break.
 	 *
 	 * @since      1.2.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @param mixed $var Variable to output.
 	 *

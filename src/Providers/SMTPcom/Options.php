@@ -39,6 +39,7 @@ class Options extends OptionsAbstract {
 			'br'     => array(),
 			'a'      => array(
 				'href'   => array(),
+				'data-control' => [],
 				'rel'    => array(),
 				'target' => array(),
 			),
@@ -46,7 +47,7 @@ class Options extends OptionsAbstract {
 
 		$description  = sprintf(
 			wp_kses( /* translators: %s - URL to smtp.com site. */
-				__( '<strong><a href="%s" target="_blank" rel="noopener noreferrer">SMTP.com</a> is one of our recommended mailers.</strong> It\'s a transactional email provider that\'s currently used by 100,000+ businesses. SMTP.com is an established brand that\'s been offering email services for more than 20 years.<br><br>SMTP.com offers a free 30-day trial that allows you to send up to 50,000 emails.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( '<strong><a href="%s" target="_blank" rel="noopener noreferrer">SMTP.com</a> is one of our recommended mailers.</strong> It\'s a transactional email provider that\'s currently used by 100,000+ businesses. SMTP.com is an established brand that\'s been offering email services for more than 20 years.<br><br>SMTP.com offers a free 30-day trial that allows you to send up to 50,000 emails.', 'wp-mail-smtp' ), [ '%s' => 'open_provider_site' ] ),
 				$allowed_kses_html
 			),
 			'https://wpmailsmtp.com/go/smtp/'
@@ -54,7 +55,7 @@ class Options extends OptionsAbstract {
 		$description .= '<br><br>';
 		$description .= sprintf(
 			wp_kses( /* translators: %s - URL to wpmailsmtp.com doc page for stmp.com. */
-				__( 'To get started, read our <a href="%s" target="_blank" rel="noopener noreferrer">SMTP.com documentation</a>.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( 'To get started, read our <a href="%s" target="_blank" rel="noopener noreferrer">SMTP.com documentation</a>.', 'wp-mail-smtp' ), [ '%s' => 'open_doc' ] ),
 				$allowed_kses_html
 			),
 			esc_url( wp_mail_smtp()->get_utm_url( 'https://wpmailsmtp.com/docs/how-to-set-up-the-smtp-com-mailer-in-wp-mail-smtp/', 'SMTP.com documentation' ) )
@@ -64,7 +65,7 @@ class Options extends OptionsAbstract {
 
 		if ( empty( $mailer_options['api_key'] ) && empty( $mailer_options['channel'] ) ) {
 			$description .= sprintf(
-				'</p><p class="buttonned"><a href="%1$s" target="_blank" rel="noopener noreferrer" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">%2$s</a></p>',
+				'</p><p class="buttonned" data-sub-section="description"><a href="%1$s" target="_blank" rel="noopener noreferrer" data-control="open_provider_site" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">%2$s</a></p>',
 				'https://wpmailsmtp.com/go/smtp/',
 				esc_html__( 'Get Started with SMTP.com', 'wp-mail-smtp' )
 			);
@@ -102,7 +103,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-api_key" data-sub-section="api_key" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -131,7 +132,7 @@ class Options extends OptionsAbstract {
 					<?php
 					printf( /* translators: %s - API key link. */
 						esc_html__( 'Follow this link to get an API Key from SMTP.com: %s.', 'wp-mail-smtp' ),
-						'<a href="https://my.smtp.com/account?tab=manage_api_keys" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://my.smtp.com/account?tab=manage_api_keys" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);
@@ -141,7 +142,7 @@ class Options extends OptionsAbstract {
 		</div>
 
 		<!-- Channel/Sender -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-channel" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-channel" data-sub-section="channel" class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-channel"><?php esc_html_e( 'Sender Name', 'wp-mail-smtp' ); ?></label>
 			</div>
@@ -160,7 +161,7 @@ class Options extends OptionsAbstract {
 					<?php
 					printf( /* translators: %s - Channel/Sender Name link for smtp.com documentation. */
 						esc_html__( 'Follow this link to get a Sender Name from SMTP.com: %s.', 'wp-mail-smtp' ),
-						'<a href="https://my.smtp.com/account?tab=manage_channels" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://my.smtp.com/account?tab=manage_channels" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get Sender Name', 'wp-mail-smtp' ) .
 						'</a>'
 					);

@@ -4,6 +4,7 @@ namespace WPMailSMTP\Providers\PepipostAPI;
 
 use WPMailSMTP\Providers\OptionsAbstract;
 use WPMailSMTP\Options as PluginOptions;
+use WPMailSMTP\Helpers\UI;
 
 /**
  * Class Options.
@@ -29,14 +30,15 @@ class Options extends OptionsAbstract {
 
 		$description = sprintf(
 			wp_kses( /* translators: %1$s - URL to pepipost.com site. */
-				__( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Pepipost</a> is a transactional email service. Every month Pepipost delivers over 8 billion emails from 20,000+ customers. Their mission is to reliably send emails in the most efficient way and at the most disruptive pricing ever. Pepipost provides users 30,000 free emails the first 30 days.', 'wp-mail-smtp' ) .
+				UI::add_link_attributes( __( '<a href="%1$s" target="_blank" rel="noopener noreferrer">Pepipost</a> is a transactional email service. Every month Pepipost delivers over 8 billion emails from 20,000+ customers. Their mission is to reliably send emails in the most efficient way and at the most disruptive pricing ever. Pepipost provides users 30,000 free emails the first 30 days.', 'wp-mail-smtp' ), [ '%1$s' => 'open_provider_site' ] ) .
 				'<br><br>' .
 				/* translators: %1$s - URL to wpmailsmtp.com doc. */
-				__( 'Read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Pepipost documentation</a> to learn how to configure Pepipost and improve your email deliverability.', 'wp-mail-smtp' ),
+				UI::add_link_attributes( __( 'Read our <a href="%2$s" target="_blank" rel="noopener noreferrer">Pepipost documentation</a> to learn how to configure Pepipost and improve your email deliverability.', 'wp-mail-smtp' ), [ '%2$s' => 'open_doc' ] ),
 				array(
 					'br' => true,
 					'a'  => array(
 						'href'   => true,
+						'data-control' => true,
 						'rel'    => true,
 						'target' => true,
 					),
@@ -50,7 +52,7 @@ class Options extends OptionsAbstract {
 
 		if ( empty( $api_key ) ) {
 			$description .= sprintf(
-				'</p><p class="buttonned"><a href="%1$s" target="_blank" rel="noopener noreferrer" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">%2$s</a></p>',
+				'</p><p class="buttonned" data-sub-section="description"><a href="%1$s" target="_blank" rel="noopener noreferrer" data-control="open_provider_site" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-blueish">%2$s</a></p>',
 				'https://wpmailsmtp.com/go/pepipost/',
 				esc_html__( 'Get Started with Pepipost', 'wp-mail-smtp' )
 			);
@@ -90,7 +92,7 @@ class Options extends OptionsAbstract {
 		?>
 
 		<!-- API Key -->
-		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-client_id"
+		<div id="wp-mail-smtp-setting-row-<?php echo esc_attr( $this->get_slug() ); ?>-client_id" data-sub-section="api_key"
 			class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-clear">
 			<div class="wp-mail-smtp-setting-label">
 				<label for="wp-mail-smtp-setting-<?php echo esc_attr( $this->get_slug() ); ?>-api_key"><?php esc_html_e( 'API Key', 'wp-mail-smtp' ); ?></label>
@@ -113,7 +115,7 @@ class Options extends OptionsAbstract {
 					<?php
 					printf( /* translators: %s - link to get an API Key. */
 						esc_html__( 'Follow this link to get an API Key: %s.', 'wp-mail-smtp' ),
-						'<a href="https://app.pepipost.com/app/settings/integration" target="_blank" rel="noopener noreferrer">' .
+						'<a data-control="open_provider_dashboard" href="https://app.pepipost.com/app/settings/integration" target="_blank" rel="noopener noreferrer">' .
 						esc_html__( 'Get the API Key', 'wp-mail-smtp' ) .
 						'</a>'
 					);

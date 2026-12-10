@@ -13,7 +13,7 @@ trait Connect {
 	 * AJAX callback to process WP Mail SMTP Connect.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.4
 	 *
 	 * @return void
 	 */

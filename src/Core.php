@@ -6,6 +6,10 @@ use Exception;
 use ReflectionFunction;
 use WPMailSMTP\Abilities\AbilityRegistrar;
 use WPMailSMTP\Abilities\DebugEvents\GetDebugEventsAbility;
+use WPMailSMTP\Abilities\Settings\DescribeSettingsAbility;
+use WPMailSMTP\Abilities\Settings\GetSettingsAbility;
+use WPMailSMTP\Abilities\Settings\UpdateSettingsAbility;
+use WPMailSMTP\Abilities\Tools\SendTestEmailAbility;
 use WPMailSMTP\Admin\AdminBarMenu;
 use WPMailSMTP\Admin\DashboardWidget;
 use WPMailSMTP\Admin\DebugEvents\DebugEvents;
@@ -267,6 +271,10 @@ class Core {
 			$this->abilities_registrar = new AbilityRegistrar(
 				[
 					GetDebugEventsAbility::class,
+					SendTestEmailAbility::class,
+					DescribeSettingsAbility::class,
+					GetSettingsAbility::class,
+					UpdateSettingsAbility::class,
 				]
 			);
 		}
@@ -964,7 +972,7 @@ class Core {
 
 		if ( $is_old_version ) {
 			$mail_catcher::$validator = static function ( $email ) {
-				return (bool) is_email( $email );
+				return WP::is_email( $email );
 			};
 		}
 

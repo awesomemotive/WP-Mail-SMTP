@@ -77,21 +77,22 @@ class Version extends AbstractWidget {
 		wp_mail_smtp_render(
 			'dashboard/widgets/version',
 			[
-				'variant'        => $variant,
-				'product_name'   => $this->get_product_name( $variant ),
-				'version'        => WPMS_PLUGIN_VER,
-				'license_label'  => isset( $license_cta['label'] ) ? $license_cta['label'] : '',
-				'license_url'    => isset( $license_cta['url'] ) ? $license_cta['url'] : '',
-				'license_notice' => isset( $license_cta['notice'] ) ? $license_cta['notice'] : '',
-				'license_tone'   => isset( $license_cta['tone'] ) ? $license_cta['tone'] : '',
-				'update_url'     => $this->get_update_url(),
-				'upgrade_url'    => wp_mail_smtp()->get_upgrade_link(
+				'variant'         => $variant,
+				'product_name'    => $this->get_product_name( $variant ),
+				'version'         => WPMS_PLUGIN_VER,
+				'license_label'   => isset( $license_cta['label'] ) ? $license_cta['label'] : '',
+				'license_control' => isset( $license_cta['control'] ) ? $license_cta['control'] : '',
+				'license_url'     => isset( $license_cta['url'] ) ? $license_cta['url'] : '',
+				'license_notice'  => isset( $license_cta['notice'] ) ? $license_cta['notice'] : '',
+				'license_tone'    => isset( $license_cta['tone'] ) ? $license_cta['tone'] : '',
+				'update_url'      => $this->get_update_url(),
+				'upgrade_url'     => wp_mail_smtp()->get_upgrade_link(
 					[
 						'medium'  => 'dashboard',
 						'content' => 'version-strip-upgrade',
 					]
 				),
-				'whats_new_url'  => wp_mail_smtp()->get_utm_url(
+				'whats_new_url'   => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/how-to-view-recent-changes-to-the-wp-mail-smtp-plugin-changelog',
 					[
 						'medium'  => 'dashboard',
@@ -109,7 +110,7 @@ class Version extends AbstractWidget {
 	 *
 	 * @since 4.10.0
 	 *
-	 * @return array Either empty, or `[ 'label' => string, 'url' => string, 'notice' => string, 'tone' => string ]`.
+	 * @return array Either empty, or `[ 'label' => string, 'control' => string, 'url' => string, 'notice' => string, 'tone' => string ]`.
 	 */
 	protected function get_license_cta(): array {
 

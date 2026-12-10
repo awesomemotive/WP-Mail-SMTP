@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php echo esc_html__( 'Connect WordPress to mailers like SendLayer, Gmail, Outlook, Amazon SES, and more to start sending emails', 'wp-mail-smtp' ); ?>
 	</p>
 
-	<a href="<?php echo esc_url( $wizard_url ); ?>" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange">
+	<a href="<?php echo esc_url( $wizard_url ); ?>" class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-orange" data-control="launch_setup_wizard">
 		<?php echo esc_html__( 'Launch Setup Wizard', 'wp-mail-smtp' ); ?>
 		<i class="wpms:icon-[fa6-solid--arrow-right] wpms:w-[12px] wpms:h-[12px]" aria-hidden="true"></i>
 	</a>

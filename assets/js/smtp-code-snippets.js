@@ -314,6 +314,13 @@ WPMailSMTP.Admin.CodeSnippets = WPMailSMTP.Admin.CodeSnippets || ( function( doc
 				closeIcon: true,
 				draggable: false,
 				content: '<p class="wpms:text-secondary">' + l10n.activate_popup_desc + '</p>',
+				onContentReady: function() {
+					this.$$activate.attr( {
+						'data-control': 'activate_partner_plugin',
+						'data-section': 'snippet_list',
+						'data-prop-plugin': 'wpcode',
+					} );
+				},
 				buttons: {
 					activate: {
 						text: l10n.activate_popup_btn,
@@ -611,11 +618,11 @@ WPMailSMTP.Admin.CodeSnippets = WPMailSMTP.Admin.CodeSnippets || ( function( doc
 		 */
 		installPopupHtml: function( l10n ) {
 
-			return '<div class="wp-mail-smtp-wpcode-install-modal">' +
+			return '<div class="wp-mail-smtp-wpcode-install-modal" data-section="install_overlay" data-prop-plugin="wpcode">' +
 				'<img class="wp-mail-smtp-wpcode-install-modal-icons" src="' + l10n.install_popup_icon + '" alt="">' +
 				'<div class="wp-mail-smtp-wpcode-install-modal-title">' + l10n.install_popup_title + '</div>' +
 				'<div class="wp-mail-smtp-wpcode-install-modal-description">' + l10n.install_popup_desc + '</div>' +
-				'<button type="button" class="wp-mail-smtp-btn wp-mail-smtp-btn-lg wp-mail-smtp-btn-orange wp-mail-smtp-wpcode-install-modal-btn">' + l10n.install_popup_btn + '</button>' +
+				'<button type="button" class="wp-mail-smtp-btn wp-mail-smtp-btn-lg wp-mail-smtp-btn-orange wp-mail-smtp-wpcode-install-modal-btn" data-control="install_partner_plugin">' + l10n.install_popup_btn + '</button>' +
 				'<a href="' + l10n.learn_more_url + '" target="_blank" rel="noopener noreferrer" class="wp-mail-smtp-wpcode-install-modal-link">' + l10n.learn_more_text + '</a>' +
 			'</div>';
 		},

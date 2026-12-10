@@ -4,15 +4,17 @@
  *
  * @since 4.10.0
  *
+ * @var string $id    Role of the group's connections, sent as the `connection` property: 'primary', 'backup' or 'additional'. Empty prints none.
+ * @var string $feature Feature the group's clicks also report, when it is one. Empty prints none.
  * @var string $label Group heading. Empty renders the rows with no heading.
- * @var array  $rows  Rows: icon_html, title, subtitle, status, action (label, url), locked.
+ * @var array  $rows  Rows: icon_html, title, subtitle, status, action (label, url, control), locked.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<div class="wpms-dashboard-row-group">
+<div class="wpms-dashboard-row-group"<?php echo empty( $id ) ? '' : ' data-prop-connection="' . esc_attr( $id ) . '"'; ?><?php echo empty( $feature ) ? '' : ' data-prop-feature="' . esc_attr( $feature ) . '"'; ?>>
 	<?php if ( $label !== '' ) : ?>
 		<h4 class="wpms-dashboard-row-group__label"><?php echo esc_html( $label ); ?></h4>
 	<?php endif; ?>
@@ -59,7 +61,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</span>
 
 			<?php if ( ! empty( $row['action']['label'] ) ) : ?>
-				<a href="<?php echo esc_url( $row['action']['url'] ); ?>" class="wpms-text-link wpms-dashboard-row-group__action">
+				<a href="<?php echo esc_url( $row['action']['url'] ); ?>" class="wpms-text-link wpms-dashboard-row-group__action"<?php echo empty( $row['action']['control'] ) ? '' : ' data-control="' . esc_attr( $row['action']['control'] ) . '"'; ?>>
 					<?php echo esc_html( $row['action']['label'] ); ?>
 				</a>
 			<?php endif; ?>

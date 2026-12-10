@@ -143,6 +143,7 @@ class SetupChecklistOverview extends AbstractWidget {
 			foreach ( $items as $item_id => $item ) {
 				$items[ $item_id ]['is_complete'] = ! empty( $item['complete'] );
 				$items[ $item_id ]['url']         = $this->get_item_url( $item );
+				$items[ $item_id ]['control']     = $item['cta']['control'] ?? '';
 			}
 
 			$sliced = array_slice( $items, 0, self::ITEMS_PER_SECTION, true );
@@ -158,8 +159,7 @@ class SetupChecklistOverview extends AbstractWidget {
 	}
 
 	/**
-	 * The live checklist sections, or empty when the Setup Checklist has not initialized
-	 * its admin-only object graph (e.g. a non-admin context).
+	 * The live checklist sections.
 	 *
 	 * @since 4.10.0
 	 *
@@ -167,9 +167,7 @@ class SetupChecklistOverview extends AbstractWidget {
 	 */
 	protected function get_checklist_sections() {
 
-		$checklist = wp_mail_smtp()->get_setup_checklist()->get_checklist();
-
-		return $checklist !== null ? $checklist->get_sections() : [];
+		return wp_mail_smtp()->get_setup_checklist()->get_checklist()->get_sections();
 	}
 
 	/**

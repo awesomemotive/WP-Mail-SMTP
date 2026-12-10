@@ -149,6 +149,7 @@ class Config {
 				'cta'         => [
 					'label'      => __( 'Launch Setup Wizard', 'wp-mail-smtp' ),
 					'url'        => Launcher::get_url(),
+					'control'    => 'launch_setup_wizard',
 					'icon_after' => 'wpms:icon-[fa6-solid--arrow-right] wpms:w-[12px] wpms:h-[12px]',
 				],
 			],
@@ -164,6 +165,7 @@ class Config {
 					'label'      => __( 'Import Settings', 'wp-mail-smtp' ),
 					'modifier'   => 'secondary',
 					'action'     => 'import-settings',
+					'control'    => 'import_settings',
 					'icon_after' => 'wpms:icon-[fa6-solid--arrow-right] wpms:w-[12px] wpms:h-[12px]',
 				],
 			],
@@ -199,7 +201,8 @@ class Config {
 			return $cta;
 		}
 
-		$cta['url'] = add_query_arg( 'tab', 'test', wp_mail_smtp()->get_admin()->get_admin_page_url( Area::SLUG . '-tools' ) );
+		$cta['url']     = add_query_arg( 'tab', 'test', wp_mail_smtp()->get_admin()->get_admin_page_url( Area::SLUG . '-tools' ) );
+		$cta['control'] = 'send_test_email';
 
 		return $cta;
 	}
@@ -231,10 +234,12 @@ class Config {
 						wp_mail_smtp()->get_admin()->get_admin_page_url( Area::SLUG . '-tools' )
 					),
 					'modifier' => 'grey',
+					'control'  => 'view_domain_check_report',
 				],
 			],
 			'wpvibe'                => [
 				'id'          => 'wpvibe',
+				'plugin'      => 'wpvibe',
 				'section'     => self::SECTION_IMPROVE_SENDING,
 				'title'       => __( 'Connect Your AI Assistant', 'wp-mail-smtp' ),
 				'description' => __( 'Review email logs and debug sending issues with Claude, ChatGPT, and more via the free WPVibe plugin.', 'wp-mail-smtp' ),
@@ -258,10 +263,12 @@ class Config {
 					'label'    => __( 'Browse Snippets', 'wp-mail-smtp' ),
 					'url'      => add_query_arg( 'tab', 'code-snippets', wp_mail_smtp()->get_admin()->get_admin_page_url( Area::SLUG . '-tools' ) ),
 					'modifier' => 'grey',
+					'control'  => 'view_code_snippets',
 				],
 			],
 			'wpconsent'             => [
 				'id'          => 'wpconsent',
+				'plugin'      => 'wpconsent',
 				'section'     => self::SECTION_IMPROVE_SENDING,
 				'title'       => __( 'Set Up Privacy Compliance', 'wp-mail-smtp' ),
 				'description' => __( 'Improve GDPR, CCPA, and privacy compliance with cookie banner and consent records.', 'wp-mail-smtp' ),
@@ -286,6 +293,7 @@ class Config {
 					'label'    => __( 'Sign Up for Free', 'wp-mail-smtp' ),
 					'modifier' => 'grey',
 					'action'   => 'subscribe',
+					'control'  => 'subscribe_newsletter',
 				],
 			],
 			'usage_tracking'        => [
@@ -334,6 +342,7 @@ class Config {
 				'label'    => $labels['setup'],
 				'url'      => $state['setup_url'],
 				'modifier' => 'grey',
+				'control'  => 'set_up_partner_plugin',
 			];
 		}
 
@@ -349,6 +358,7 @@ class Config {
 			'action'   => $is_activate ? 'activate-plugin' : 'install-plugin',
 			'plugin'   => $plugin->get_basename(),
 			'reload'   => true,
+			'control'  => $is_activate ? 'activate_partner_plugin' : 'install_partner_plugin',
 		];
 	}
 

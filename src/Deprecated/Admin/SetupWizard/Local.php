@@ -22,7 +22,7 @@ trait Local {
 	 * Get the URL of the Setup Wizard page.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return string
 	 */
@@ -37,7 +37,7 @@ trait Local {
 	 * Checks if the Wizard should be loaded in current context.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return void
 	 */
@@ -50,7 +50,7 @@ trait Local {
 	 * Maybe redirect to the setup wizard after plugin activation on a new install.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return void
 	 */
@@ -63,7 +63,7 @@ trait Local {
 	 * Register page through WordPress's hooks.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return void
 	 */
@@ -76,7 +76,7 @@ trait Local {
 	 * Check if the Setup Wizard should load.
 	 *
 	 * @since      2.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return bool
 	 */
@@ -91,7 +91,7 @@ trait Local {
 	 * Get the Setup Wizard stats.
 	 *
 	 * @since      3.1.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @return array
 	 */
@@ -106,7 +106,7 @@ trait Local {
 	 * Update the Setup Wizard stats.
 	 *
 	 * @since      3.1.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.0
 	 *
 	 * @param array $options Take a look at the Stats::get method for the possible array keys.
 	 *

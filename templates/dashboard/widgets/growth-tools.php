@@ -5,7 +5,7 @@
  *
  * @since 4.10.0
  *
- * @var array $tiles Growth-tool tiles: each with `image`, `title`, `description`,
+ * @var array $tiles Growth-tool tiles: each with `plugin`, `image`, `title`, `description`,
  *                   `link_text`, `link_url`, `link_action`, `link_plugin`.
  */
 
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="wpms-dashboard-growth-tools">
 	<?php foreach ( $tiles as $tile ) : ?>
-		<div class="wpms-dashboard-growth-tool">
+		<div class="wpms-dashboard-growth-tool" data-prop-plugin="<?php echo esc_attr( $tile['plugin'] ?? '' ); ?>">
 			<div class="wpms-dashboard-growth-tool__head">
 				<span class="wpms-icon-tile wpms-icon-tile--sm wpms-dashboard-growth-tool__icon">
 					<img src="<?php echo esc_url( wp_mail_smtp()->assets_url . '/images/' . $tile['image'] ); ?>" alt="" width="24" height="24">

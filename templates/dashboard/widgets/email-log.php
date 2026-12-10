@@ -41,13 +41,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php
 	if ( $connect_reason === 'test_email' ) {
 		$cta = [
-			'label' => esc_html__( 'Send a Test Email', 'wp-mail-smtp' ),
-			'url'   => $test_email_url,
+			'label'   => esc_html__( 'Send a Test Email', 'wp-mail-smtp' ),
+			'url'     => $test_email_url,
+			'control' => 'send_test_email',
 		];
 	} else {
 		$cta = [
-			'label' => esc_html__( 'Setup Primary Connection', 'wp-mail-smtp' ),
-			'url'   => $connect_url,
+			'label'   => esc_html__( 'Setup Primary Connection', 'wp-mail-smtp' ),
+			'url'     => $connect_url,
+			'control' => 'configure_mailer',
 		];
 	}
 
@@ -89,7 +91,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<span class="screen-reader-text"><?php echo esc_html( $row['status_label'] ); ?></span>
 								</span>
 
-								<a href="<?php echo esc_url( $row['edit_url'] ); ?>" title="<?php echo esc_attr( $row['subject'] ); ?>">
+								<a href="<?php echo esc_url( $row['edit_url'] ); ?>" title="<?php echo esc_attr( $row['subject'] ); ?>" data-control="view_email_log">
 									<?php echo esc_html( $row['subject'] ); ?>
 								</a>
 							</span>
@@ -103,6 +105,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<?php if ( ! empty( $row['preview_url'] ) ) : ?>
 								<a href="<?php echo esc_url( $row['preview_url'] ); ?>"
 									class="thickbox wpms-dashboard-widget-email-log-view"
+									data-control="preview_email"
 									title="<?php echo esc_attr( $row['subject_attr'] ); ?>"
 									aria-label="<?php echo esc_attr__( 'View email', 'wp-mail-smtp' ); ?>">
 									<i class="wpms:icon-[fa6-solid--eye] wpms:text-[14px]" aria-hidden="true"></i>
@@ -111,6 +114,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<?php // No stored content to preview, so the eye opens the log entry, as the Email Log page's own row actions do. ?>
 								<a href="<?php echo esc_url( $row['edit_url'] ); ?>"
 									class="wpms-dashboard-widget-email-log-view"
+									data-control="view_email_log"
 									aria-label="<?php echo esc_attr__( 'View log entry', 'wp-mail-smtp' ); ?>">
 									<i class="wpms:icon-[fa6-solid--eye] wpms:text-[14px]" aria-hidden="true"></i>
 								</a>

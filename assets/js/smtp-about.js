@@ -153,6 +153,13 @@ WPMailSMTP.Admin.About = WPMailSMTP.Admin.About || ( function( document, window,
 							.removeClass( 'status-active status-inactive status-download' )
 							.removeClass( 'button button-primary button-secondary disabled' )
 							.addClass( cssClass ).html( buttonText );
+
+						// Only the Activate state is still a click to attribute.
+						if ( cssClass.indexOf( 'status-inactive' ) !== -1 ) {
+							$btn.attr( 'data-control', 'activate_partner_plugin' );
+						} else {
+							$btn.removeAttr( 'data-control' );
+						}
 					} else {
 						isInstallSuccessful = false;
 

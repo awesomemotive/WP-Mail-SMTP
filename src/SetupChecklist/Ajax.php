@@ -10,6 +10,7 @@ use WPMailSMTP\PartnerPlugins\PartnerPlugin;
 use WPMailSMTP\Options;
 use WPMailSMTP\SettingsImport\SettingsImport;
 use WPMailSMTP\UsageTracking\UsageTracking;
+use WPMailSMTP\WP;
 
 /**
  * Setup Checklist AJAX endpoints.
@@ -221,9 +222,9 @@ class Ajax {
 			wp_send_json_error( esc_html__( 'You do not have permission to subscribe to the newsletter.', 'wp-mail-smtp' ) );
 		}
 
-		$email = isset( $_POST['email'] ) ? filter_var( wp_unslash( $_POST['email'] ), FILTER_VALIDATE_EMAIL ) : '';
+		$email = isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 
-		if ( empty( $email ) ) {
+		if ( ! WP::is_email( $email ) ) {
 			wp_send_json_error( esc_html__( 'Please enter a valid email address.', 'wp-mail-smtp' ) );
 		}
 

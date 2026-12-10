@@ -8,7 +8,8 @@
  * @var array $tile Tile parts. `icon` is an Iconify class list for the glyph, `image` a
  *                  brand-mark filename under `assets/images/` for a partner plugin, and
  *                  the `link_*` keys the optional CTA: `link_text` (empty renders none),
- *                  `link_url`, `link_action`, `link_plugin`.
+ *                  `link_url`, `link_action`, `link_plugin`, `link_control`. `slug` names the tile for click
+ *                  attribution, or `plugin` the partner plugin it recommends.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,14 +21,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 $tile = wp_parse_args(
 	$tile,
 	[
-		'icon'          => '',
-		'image'         => '',
-		'title'         => '',
-		'description'   => '',
-		'link_text'     => '',
-		'link_url'      => '#',
-		'link_action'   => '',
-		'link_plugin'   => '',
+		'slug'         => '',
+		'plugin'       => '',
+		'icon'         => '',
+		'image'        => '',
+		'title'        => '',
+		'description'  => '',
+		'link_text'    => '',
+		'link_url'     => '#',
+		'link_action'  => '',
+		'link_plugin'  => '',
+		'link_control' => '',
 	]
 );
 
@@ -39,8 +43,10 @@ if ( $tile['image'] !== '' ) {
 } else {
 	array_push( $icon_classes, 'wpms-icon-tile--tint', 'wpms-icon-tile--accent' );
 }
+
+$tile_feature = str_replace( '-', '_', $tile['slug'] );
 ?>
-<div class="wpms-feature-tile">
+<div class="wpms-feature-tile"<?php echo $tile_feature === '' ? '' : ' data-prop-feature="' . esc_attr( $tile_feature ) . '"'; ?><?php echo $tile['plugin'] === '' ? '' : ' data-prop-plugin="' . esc_attr( $tile['plugin'] ) . '"'; ?>>
 	<span class="<?php echo esc_attr( implode( ' ', $icon_classes ) ); ?>">
 		<?php if ( $tile['image'] !== '' ) : ?>
 			<img src="<?php echo esc_url( wp_mail_smtp()->assets_url . '/images/' . $tile['image'] ); ?>" alt="" width="40" height="40">
@@ -63,6 +69,7 @@ if ( $tile['image'] !== '' ) {
 						'url'        => $tile['link_url'],
 						'action'     => $tile['link_action'],
 						'plugin'     => $tile['link_plugin'],
+						'control'    => $tile['link_control'],
 					],
 					true
 				);

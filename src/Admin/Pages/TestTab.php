@@ -8,6 +8,7 @@ use WPMailSMTP\PartnerPlugins\Catalog;
 use WPMailSMTP\TestEmail\TestEmail;
 use WPMailSMTP\WP;
 use WPMailSMTP\Admin\PageAbstract;
+use WPMailSMTP\Helpers\EmailAddress;
 use WPMailSMTP\Helpers\UI;
 
 /**
@@ -156,7 +157,7 @@ class TestTab extends PageAbstract {
 
 		if ( ! empty( $data['test']['email'] ) ) {
 			$data['test']['email'] = wp_unslash( $data['test']['email'] );
-			$data['test']['email'] = filter_var( $data['test']['email'], FILTER_VALIDATE_EMAIL );
+			$data['test']['email'] = EmailAddress::get_valid_ascii_email( $data['test']['email'] );
 		}
 
 		if ( empty( $data['test']['email'] ) ) {
@@ -180,6 +181,13 @@ class TestTab extends PageAbstract {
 
 		$this->result         = $test_email->get_result();
 		$this->domain_checker = $test_email->get_domain_checker();
+
+		if ( $this->result === self::SUCCESS && ! empty( $this->domain_checker ) && $this->domain_checker->is_unavailable() ) {
+			WP::add_admin_notice(
+				esc_html__( 'We couldn\'t check your domain\'s DNS records right now. Please try again in a few minutes.', 'wp-mail-smtp' ),
+				WP::ADMIN_NOTICE_INFO
+			);
+		}
 
 		// Persist the form values so the next visit prefills with what the
 		// user last entered (matches ESMTP's TestTab behavior).
@@ -238,8 +246,10 @@ class TestTab extends PageAbstract {
 					<label for="wp-mail-smtp-setting-test_email"><?php esc_html_e( 'Send To', 'wp-mail-smtp' ); ?></label>
 				</div>
 				<div class="wp-mail-smtp-setting-field">
-					<input name="wp-mail-smtp[test][email]" value="<?php echo esc_attr( $test_email_options['to'] ); ?>"
-							type="email" id="wp-mail-smtp-setting-test_email" spellcheck="false" required>
+					<input name="wp-mail-smtp[test][email]" value="<?php echo esc_attr( EmailAddress::punydecode_email( $test_email_options['to'] ) ); ?>"
+							type="text" inputmode="email" pattern="[^@\s]+@[^@\s]+"
+							title="<?php esc_attr_e( 'Enter an email address, for example info@example.com', 'wp-mail-smtp' ); ?>"
+							id="wp-mail-smtp-setting-test_email" spellcheck="false" required>
 					<p class="desc">
 						<?php esc_html_e( 'Enter email address where test email will be sent.', 'wp-mail-smtp' ); ?>
 					</p>
@@ -333,18 +343,20 @@ class TestTab extends PageAbstract {
 		$this->display_title_section();
 		?>
 
-		<?php if ( $this->domain_checker->is_supported_mailer() ) : ?>
-			<div class="notice-warning notice-inline">
-				<p><?php esc_html_e( 'The test email might have sent, but its deliverability should be improved.', 'wp-mail-smtp' ); ?></p>
+		<div data-section="domain_check">
+			<?php if ( $this->domain_checker->is_supported_mailer() ) : ?>
+				<div class="notice-warning notice-inline">
+					<p><?php esc_html_e( 'The test email might have sent, but its deliverability should be improved.', 'wp-mail-smtp' ); ?></p>
+				</div>
+			<?php endif; ?>
+
+			<?php echo wp_kses_post( $this->domain_checker->get_results_html() ); ?>
+
+			<div class="wp-mail-smtp-test-email-resend">
+				<a href="<?php echo esc_url( $this->get_link() ); ?>" data-control="send_test_email">
+					<?php esc_html_e( 'Send Another Test Email', 'wp-mail-smtp' ); ?>
+				</a>
 			</div>
-		<?php endif; ?>
-
-		<?php echo wp_kses_post( $this->domain_checker->get_results_html() ); ?>
-
-		<div class="wp-mail-smtp-test-email-resend">
-			<a href="<?php echo esc_url( $this->get_link() ); ?>">
-				<?php esc_html_e( 'Send Another Test Email', 'wp-mail-smtp' ); ?>
-			</a>
 		</div>
 		<?php
 	}
@@ -376,7 +388,7 @@ class TestTab extends PageAbstract {
 			esc_html__( 'Never miss an email with an automatic backup mailer', 'wp-mail-smtp' ),
 		];
 		?>
-		<div class="wpms-test-email-success-banner wp-mail-smtp-test-success-banner wp-mail-smtp-test-success-banner--lite">
+		<div class="wpms-test-email-success-banner wp-mail-smtp-test-success-banner wp-mail-smtp-test-success-banner--lite" data-section="test_email_success_banner">
 			<?php $this->display_success_banner_dismiss(); ?>
 
 			<div class="wpms:flex wpms:items-center wpms:gap-md wpms:max-tablet:flex-col wpms:max-tablet:items-stretch">
@@ -455,7 +467,7 @@ class TestTab extends PageAbstract {
 	protected function display_success_banner_dismiss() {
 
 		?>
-		<button type="button" class="notice-dismiss wpms-test-email-success-banner__dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
+		<button type="button" class="notice-dismiss wpms-test-email-success-banner__dismiss" data-control="dismiss_test_email_success_banner" aria-label="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
 			<span class="screen-reader-text"><?php esc_html_e( 'Dismiss', 'wp-mail-smtp' ); ?></span>
 		</button>
 		<?php
@@ -479,7 +491,7 @@ class TestTab extends PageAbstract {
 		$product     = $recommendations[0];
 		$install_url = $this->get_install_plugin_url( $product['install'] );
 		?>
-		<div class="wpms-test-email-pro-tip-strip wpms:flex wpms:items-center wpms:gap-sm wpms:px-md wpms:py-sm wpms:bg-surface-background-white wpms:border-t wpms:border-surface-divider">
+		<div class="wpms-test-email-pro-tip-strip wpms:flex wpms:items-center wpms:gap-sm wpms:px-md wpms:py-sm wpms:bg-surface-background-white wpms:border-t wpms:border-surface-divider" data-sub-section="pro_tip" data-prop-plugin="<?php echo esc_attr( $product['slug'] ); ?>">
 			<span aria-hidden="true" class="wpms:icon-[fa6-solid--lightbulb] wpms:text-utility-yellow-50 wpms:w-[14px] wpms:h-[14px] wpms:shrink-0"></span>
 			<span class="wpms-test-email-pro-tip-strip__initial wpms:text-sm wpms:leading-5 wpms:text-tertiary">
 				<strong class="wpms:font-medium! wpms:text-primary"><?php esc_html_e( 'Pro Tip:', 'wp-mail-smtp' ); ?></strong>
@@ -496,6 +508,7 @@ class TestTab extends PageAbstract {
 				?>
 				-
 				<a href="<?php echo esc_url( $install_url ); ?>"
+					data-control="install_partner_plugin"
 					class="js-wp-mail-smtp-plugin-install-link status-download wpms:font-medium! wpms:text-link wpms:underline wpms:focus:outline-none! wpms:focus:shadow-none!"
 					data-plugin="<?php echo esc_attr( $product['install_url'] ); ?>"
 					data-plugin-name="<?php echo esc_attr( $product['name'] ); ?>"
@@ -513,14 +526,15 @@ class TestTab extends PageAbstract {
 						/* translators: %1$s - plugin name (bold), %2$s - opening link tag, %3$s - closing link tag. */
 						__( '%1$s was installed and activated, please visit their %2$ssettings page%3$s to configure it.', 'wp-mail-smtp' ),
 						'<strong class="wpms:font-medium! wpms:text-primary">' . esc_html( $product['name'] ) . '</strong>',
-						'<a href="' . esc_url( $product['settings_page_url'] ) . '" class="wpms:font-medium! wpms:text-link wpms:underline">',
+						'<a href="' . esc_url( $product['settings_page_url'] ) . '" data-control="set_up_partner_plugin" class="wpms:font-medium! wpms:text-link wpms:underline">',
 						'</a>'
 					),
 					[
 						'strong' => [ 'class' => [] ],
 						'a'      => [
-							'href'  => [],
-							'class' => [],
+							'href'         => [],
+							'class'        => [],
+							'data-control' => [],
 						],
 					]
 				);
@@ -593,6 +607,7 @@ class TestTab extends PageAbstract {
 			}
 
 			$candidates[] = $product + [
+				'slug'        => $slug,
 				'name'        => $plugin->get_name(),
 				'plugin'      => $plugin->get_basename(),
 				'install'     => $plugin->get_wporg_slug(),
@@ -634,7 +649,7 @@ class TestTab extends PageAbstract {
 	 * @since      1.4.0
 	 * @since      1.5.0 Display an upsell to WP Mail SMTP Pro if free version installed.
 	 * @since      2.6.0 Change visibility, so it can be used elsewhere.
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @return string
 	 */
@@ -647,7 +662,7 @@ class TestTab extends PageAbstract {
 	 * Returns debug information for detection, processing, and display.
 	 *
 	 * @since      1.3.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 *
 	 * @return array
 	 */
@@ -662,7 +677,7 @@ class TestTab extends PageAbstract {
 	 * Displays all the various error and debug details.
 	 *
 	 * @since      1.3.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.9.0
 	 */
 	protected function display_debug_details() {
 

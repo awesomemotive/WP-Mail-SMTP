@@ -81,11 +81,12 @@ class UI {
 		$args = wp_parse_args(
 			$args,
 			[
-				'name'       => '',
-				'id'         => '',
-				'value'      => '',
-				'clear_text' => esc_html__( 'Remove', 'wp-mail-smtp' ),
-				'clear_url'  => '',
+				'name'          => '',
+				'id'            => '',
+				'value'         => '',
+				'clear_text'    => esc_html__( 'Remove', 'wp-mail-smtp' ),
+				'clear_url'     => '',
+				'clear_control' => '',
 			]
 		);
 
@@ -107,6 +108,7 @@ class UI {
 
 			<?php if ( ! empty( $value ) && ! empty( $args['clear_url'] ) ) : ?>
 				<a href="<?php echo esc_url( $args['clear_url'] ); ?>"
+				   <?php if ( ! empty( $args['clear_control'] ) ) : ?>data-control="<?php echo esc_attr( $args['clear_control'] ); ?>"<?php endif; ?>
 				   class="wp-mail-smtp-btn wp-mail-smtp-btn-md wp-mail-smtp-btn-grey"><?php echo esc_html( $args['clear_text'] ); ?></a>
 			<?php elseif ( ! empty( $value ) ) : ?>
 				<button type="button"
@@ -116,5 +118,37 @@ class UI {
 		</div>
 		<?php
 		// phpcs:enable Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace
+	}
+
+	/**
+	 * Add attributes to the links of a translated string, so the translation keeps its original text.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $text  Translated text.
+	 * @param array  $links Per link, keyed by its href as written in the text (`%1$s`): a `data-control` id, or attributes by name.
+	 *
+	 * @return string
+	 */
+	public static function add_link_attributes( $text, $links ) {
+
+		foreach ( $links as $href => $attributes ) {
+			$html = '';
+
+			foreach ( is_array( $attributes ) ? $attributes : [ 'data-control' => $attributes ] as $name => $value ) {
+				$html .= $name . '="' . esc_attr( $value ) . '" ';
+			}
+
+			$text = preg_replace_callback(
+				'/href=(["\'])' . preg_quote( $href, '/' ) . '\1/',
+				static function ( $matches ) use ( $html ) {
+
+					return $html . $matches[0];
+				},
+				$text
+			);
+		}
+
+		return $text;
 	}
 }

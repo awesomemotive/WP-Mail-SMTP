@@ -38,13 +38,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php
 	if ( $connect_reason === 'test_email' ) {
 		$cta = [
-			'label' => esc_html__( 'Send a Test Email', 'wp-mail-smtp' ),
-			'url'   => $test_email_url,
+			'label'   => esc_html__( 'Send a Test Email', 'wp-mail-smtp' ),
+			'url'     => $test_email_url,
+			'control' => 'send_test_email',
 		];
 	} else {
 		$cta = [
-			'label' => esc_html__( 'Setup Primary Connection', 'wp-mail-smtp' ),
-			'url'   => $connect_url,
+			'label'   => esc_html__( 'Setup Primary Connection', 'wp-mail-smtp' ),
+			'url'     => $connect_url,
+			'control' => 'configure_mailer',
 		];
 	}
 

@@ -756,4 +756,25 @@ abstract class MailerAbstract implements MailerInterface {
 
 		return WP::sanitize_value( $value );
 	}
+
+	/**
+	 * Format an address as `"Name" <email>` with the name escaped, or the bare email without a name.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param array $address Email at index 0, optional name at index 1.
+	 *
+	 * @return string
+	 */
+	protected function format_address( $address ) {
+
+		$email = $address[0] ?? '';
+		$name  = $address[1] ?? '';
+
+		if ( empty( $name ) ) {
+			return $email;
+		}
+
+		return '"' . addcslashes( $name, '"\\' ) . "\" <{$email}>";
+	}
 }

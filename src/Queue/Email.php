@@ -468,7 +468,7 @@ class Email {
 	 */
 	private function get_datetime( $datetime ) {
 
-		if ( ! is_a( $datetime, DateTime::class ) ) {
+		if ( ! ( $datetime instanceof DateTime ) ) {
 			// Validate the date. Time is ignored.
 			$mm = substr( $datetime, 5, 2 );
 			$jj = substr( $datetime, 8, 2 );

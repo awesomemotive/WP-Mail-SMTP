@@ -76,8 +76,9 @@ class GettingStarted extends AbstractWidget {
 			[
 				'links'    => $this->get_links(),
 				'view_all' => [
-					'label' => esc_html__( 'View All Documentation', 'wp-mail-smtp' ),
-					'url'   => wp_mail_smtp()->get_utm_url(
+					'label'   => esc_html__( 'View All Documentation', 'wp-mail-smtp' ),
+					'control' => 'open_all_docs',
+					'url'     => wp_mail_smtp()->get_utm_url(
 						'https://wpmailsmtp.com/docs/',
 						[
 							'medium'  => 'dashboard',
@@ -101,8 +102,10 @@ class GettingStarted extends AbstractWidget {
 
 		return [
 			[
-				'label' => esc_html__( 'Setting Up Your Mailer (Complete Guide)', 'wp-mail-smtp' ),
-				'url'   => wp_mail_smtp()->get_utm_url(
+				'id'      => 'mailer_setup',
+				'control' => 'open_doc',
+				'label'   => esc_html__( 'Setting Up Your Mailer (Complete Guide)', 'wp-mail-smtp' ),
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/a-complete-guide-to-wp-mail-smtp-mailers/',
 					[
 						'medium'  => 'dashboard',
@@ -111,8 +114,10 @@ class GettingStarted extends AbstractWidget {
 				),
 			],
 			[
-				'label' => esc_html__( 'Sending a Test Email', 'wp-mail-smtp' ),
-				'url'   => wp_mail_smtp()->get_utm_url(
+				'id'      => 'test_email',
+				'control' => 'open_doc',
+				'label'   => esc_html__( 'Sending a Test Email', 'wp-mail-smtp' ),
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/how-to-send-a-test-email-in-wp-mail-smtp/',
 					[
 						'medium'  => 'dashboard',
@@ -121,8 +126,11 @@ class GettingStarted extends AbstractWidget {
 				),
 			],
 			[
-				'label' => esc_html__( 'Enabling Email Logging', 'wp-mail-smtp' ),
-				'url'   => wp_mail_smtp()->get_utm_url(
+				'id'      => 'email_logging',
+				'feature' => 'email_logging',
+				'control' => 'open_doc',
+				'label'   => esc_html__( 'Enabling Email Logging', 'wp-mail-smtp' ),
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/how-to-set-up-email-logging/',
 					[
 						'medium'  => 'dashboard',
@@ -131,8 +139,11 @@ class GettingStarted extends AbstractWidget {
 				),
 			],
 			[
-				'label' => esc_html__( 'Understanding Email Reports', 'wp-mail-smtp' ),
-				'url'   => wp_mail_smtp()->get_utm_url(
+				'id'      => 'email_reports',
+				'feature' => 'email_reports',
+				'control' => 'open_doc',
+				'label'   => esc_html__( 'Understanding Email Reports', 'wp-mail-smtp' ),
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/how-to-use-email-reports-in-wp-mail-smtp/',
 					[
 						'medium'  => 'dashboard',
@@ -141,8 +152,10 @@ class GettingStarted extends AbstractWidget {
 				),
 			],
 			[
-				'label' => esc_html__( 'Using WP Mail SMTP with AI Assistants', 'wp-mail-smtp' ),
-				'url'   => wp_mail_smtp()->get_utm_url(
+				'id'      => 'ai_assistants',
+				'control' => 'open_doc',
+				'label'   => esc_html__( 'Using WP Mail SMTP with AI Assistants', 'wp-mail-smtp' ),
+				'url'     => wp_mail_smtp()->get_utm_url(
 					'https://wpmailsmtp.com/docs/using-wpmailsmtp-with-ai-assistants/',
 					[
 						'medium'  => 'dashboard',

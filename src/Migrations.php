@@ -39,8 +39,8 @@ class Migrations {
 	 */
 	public function init_migrations_on_request() {
 
-		// Do not initialize migrations during AJAX and cron requests.
-		if ( WP::is_doing_ajax() || wp_doing_cron() ) {
+		// Do not initialize migrations during AJAX requests.
+		if ( WP::is_doing_ajax() ) {
 			return;
 		}
 

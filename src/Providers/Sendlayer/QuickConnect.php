@@ -7,6 +7,7 @@ use WPMailSMTP\Admin\DebugEvents\DebugEvents;
 use WPMailSMTP\ConnectionInterface;
 use WPMailSMTP\Options;
 use WPMailSMTP\WP;
+use WPMailSMTP\Helpers\UI;
 
 /**
  * Class QuickConnect.
@@ -665,7 +666,7 @@ class QuickConnect {
 		// phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$sendlayer_url = wp_mail_smtp()->get_utm_url( 'https://sendlayer.com/', [ 'source' => 'wpmailsmtpplugin', 'medium' => 'WordPress', 'content' => 'Default Mailer - SendLayer Education' ] );
 		?>
-		<div id="wp-mail-smtp-sendlayer-education-banner" class="wp-mail-smtp-sendlayer-education">
+		<div id="wp-mail-smtp-sendlayer-education-banner" data-section="setup_mailer_banner" data-prop-mailer="sendlayer" class="wp-mail-smtp-sendlayer-education">
 			<div class="wp-mail-smtp-sendlayer-education__content">
 				<div class="wp-mail-smtp-sendlayer-education__text">
 					<div class="wp-mail-smtp-sendlayer-education__heading">
@@ -679,10 +680,11 @@ class QuickConnect {
 						printf(
 							wp_kses(
 								/* translators: %s - URL to SendLayer. */
-								__( 'You\'re using the default WordPress mailer, which often lands in spam! Switch to <a href="%s" target="_blank" rel="noopener noreferrer">SendLayer</a>, our recommended mailer, and send your <strong>first 200 emails for free with just a few clicks!</strong>', 'wp-mail-smtp' ),
+								UI::add_link_attributes( __( 'You\'re using the default WordPress mailer, which often lands in spam! Switch to <a href="%s" target="_blank" rel="noopener noreferrer">SendLayer</a>, our recommended mailer, and send your <strong>first 200 emails for free with just a few clicks!</strong>', 'wp-mail-smtp' ), [ '%s' => 'open_provider_site' ] ),
 								[
 									'a'      => [
 										'href'   => [],
+										'data-control' => [],
 										'rel'    => [],
 										'target' => [],
 									],
@@ -695,7 +697,7 @@ class QuickConnect {
 					</p>
 				</div>
 				<div class="wp-mail-smtp-sendlayer-education__actions">
-					<button type="button" id="wp-mail-smtp-sendlayer-education-connect-btn" class="wp-mail-smtp-btn wp-mail-smtp-btn-orange wp-mail-smtp-btn-md wp-mail-smtp-sendlayer-education__btn">
+					<button type="button" id="wp-mail-smtp-sendlayer-education-connect-btn" data-control="authorize_mailer" class="wp-mail-smtp-btn wp-mail-smtp-btn-orange wp-mail-smtp-btn-md wp-mail-smtp-sendlayer-education__btn">
 						<?php esc_html_e( 'Setup SendLayer', 'wp-mail-smtp' ); ?>
 					</button>
 					<span class="wp-mail-smtp-sendlayer-education__connect-badge">
@@ -707,7 +709,7 @@ class QuickConnect {
 			<div class="wp-mail-smtp-sendlayer-education__illustration">
 				<img src="<?php echo esc_url( wp_mail_smtp()->assets_url . '/images/education/sendlayer-banner.svg' ); ?>" alt="" />
 			</div>
-			<button type="button" class="wp-mail-smtp-sendlayer-education__dismiss js-wp-mail-smtp-sendlayer-education-dismiss" title="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
+			<button type="button" data-control="dismiss_setup_mailer_banner" class="wp-mail-smtp-sendlayer-education__dismiss js-wp-mail-smtp-sendlayer-education-dismiss" title="<?php esc_attr_e( 'Dismiss', 'wp-mail-smtp' ); ?>">
 				<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 7C0 3.14453 3.11719 0 7 0C10.8555 0 14 3.14453 14 7C14 10.8828 10.8555 14 7 14C3.11719 14 0 10.8828 0 7ZM4.78516 5.71484L6.07031 7L4.78516 8.28516C4.51172 8.55859 4.51172 8.96875 4.78516 9.21484C5.03125 9.48828 5.44141 9.48828 5.6875 9.21484L6.97266 7.92969L8.28516 9.21484C8.53125 9.48828 8.94141 9.48828 9.1875 9.21484C9.46094 8.96875 9.46094 8.55859 9.1875 8.28516L7.90234 7L9.1875 5.71484C9.46094 5.46875 9.46094 5.05859 9.1875 4.78516C8.94141 4.53906 8.53125 4.53906 8.28516 4.78516L6.97266 6.09766L5.6875 4.78516C5.44141 4.53906 5.03125 4.53906 4.78516 4.78516C4.51172 5.05859 4.51172 5.46875 4.78516 5.71484Z" fill="#BDBDC3"/></svg>
 			</button>
 			<p class="desc wp-mail-smtp-sendlayer-connect-error" style="margin-top: 10px;"></p>
@@ -750,7 +752,7 @@ class QuickConnect {
 
 		$is_active = $mailer === 'sendlayer';
 		?>
-		<div id="wp-mail-smtp-setting-row-sendlayer-quick-connect-from_email"
+		<div id="wp-mail-smtp-setting-row-sendlayer-quick-connect-from_email" data-section="mailer_settings" data-sub-section="from_email" data-prop-mailer="sendlayer"<?php echo $connection->is_primary() ? ' data-prop-connection="primary"' : ''; ?>
 		     class="wp-mail-smtp-setting-row wp-mail-smtp-setting-row-text wp-mail-smtp-setting-row-sendlayer-quick-connect-from-email wp-mail-smtp-clear"
 		     style="display: <?php echo $is_active ? 'block' : 'none'; ?>;">
 			<div class="wp-mail-smtp-setting-label">
@@ -779,11 +781,18 @@ class QuickConnect {
 					<?php
 					printf(
 						wp_kses(
-							/* translators: %1$s - URL to SendLayer app; %2$s - URL to documentation. */
-							__( 'You can customize your From Email by adding your own domain first on the <a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer dashboard</a>. Check our <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> on how to add a custom domain.', 'wp-mail-smtp' ),
+							UI::add_link_attributes(
+								/* translators: %1$s - URL to SendLayer app; %2$s - URL to documentation. */
+								__( 'You can customize your From Email by adding your own domain first on the <a href="%1$s" target="_blank" rel="noopener noreferrer">SendLayer dashboard</a>. Check our <a href="%2$s" target="_blank" rel="noopener noreferrer">documentation</a> on how to add a custom domain.', 'wp-mail-smtp' ),
+								[
+									'%1$s' => 'open_provider_dashboard',
+									'%2$s' => 'open_doc',
+								]
+							),
 							[
 								'a' => [
 									'href'   => [],
+									'data-control' => [],
 									'rel'    => [],
 									'target' => [],
 								],

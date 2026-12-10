@@ -1,6 +1,6 @@
 {
   "name": "wp-mail-smtp",
-  "version": "4.10.5",
+  "version": "4.11.0",
   "description": "Make email delivery easy for WordPress. Connect with SMTP, Gmail, Outlook, SendGrid, Mailgun, Zoho, SES, and more.",
   "private": true,
   "repository": {
@@ -20,7 +20,7 @@
     "@iconify-json/fa7-regular": "^1.2.3",
     "@iconify-json/fa7-solid": "^1.2.5",
     "@iconify/tailwind4": "^1.2.3",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "babel-eslint": "^10.0.3",
     "cross-env": "^7.0.0",
     "eslint": "^6.8.0",
@@ -47,14 +47,14 @@
     "lodash": "^4.17.21",
     "merge-stream": "^2.0.0",
     "npm-run-all": "^4.1.5",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.34",
     "postcss-safe-important": "^2.0.1",
-    "sass": "^1.104.0",
-    "tailwindcss": "^4.3.0",
+    "sass": "^1.108.2",
+    "tailwindcss": "^4.3.5",
     "trim-newlines": "^5.0.0",
     "vue-eslint-parser": "^7.11.0",
     "y18n": "^5.0.8",
-    "yargs": "^17.7.2",
+    "yargs": "^18.2.0",
     "yargs-parser": "^13.1.2"
   },
   "engines": {
@@ -67,5 +67,11 @@
     "lint-diff": "cross-env node node_modules/lint-diff/dist/lint-diff.js",
     "phpcs-diff": "cross-env php vendor/bin/phpcs-diff",
     "cs": "run-s --silent --continue-on-error lint-diff phpcs-diff"
+  },
+  "overrides": {
+    "flatted": "^3.4.4",
+    "tmp": "^0.2.7",
+    "cross-spawn@^6": "6.0.7",
+    "cross-spawn@^7": "7.1.0"
   }
 }

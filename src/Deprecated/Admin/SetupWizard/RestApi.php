@@ -15,7 +15,7 @@ trait RestApi {
 	 * REST endpoint for installing a partner plugin.
 	 *
 	 * @since      4.6.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.4
 	 *
 	 * @param WP_REST_Request $request Current request.
 	 *
@@ -32,7 +32,7 @@ trait RestApi {
 	 * REST endpoint for getting all partner's plugin information.
 	 *
 	 * @since      4.10.0
-	 * @deprecated {VERSION}
+	 * @deprecated 4.10.4
 	 *
 	 * @return WP_Error
 	 */

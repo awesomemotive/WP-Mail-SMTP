@@ -5,7 +5,7 @@ namespace WPMailSMTP\Abilities;
 /**
  * Registers WP Mail SMTP abilities with the WordPress Abilities API.
  *
- * Exposes a curated, read-only set of plugin capabilities through the
+ * Exposes a curated set of plugin capabilities through the
  * WordPress Abilities API (WordPress 6.9+). Registering abilities publishes
  * them to the REST surface under `wp-json/wp-abilities/v1/` and to any MCP
  * adapter that consumes the registry. Every ability is a thin, permission-gated
@@ -83,6 +83,23 @@ class AbilityRegistrar {
 	}
 
 	/**
+	 * Swap one ability class name for another in place. No-op when absent.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param string $search      Class name to replace.
+	 * @param string $replacement Class name to put in its place.
+	 */
+	public function replace( string $search, string $replacement ) {
+
+		$index = array_search( $search, $this->abilities, true );
+
+		if ( $index !== false ) {
+			$this->abilities[ $index ] = $replacement;
+		}
+	}
+
+	/**
 	 * Whether this integration is allowed to load.
 	 *
 	 * The Abilities API ships in WordPress 6.9+. On older versions the
@@ -128,7 +145,7 @@ class AbilityRegistrar {
 			self::CATEGORY_SLUG,
 			[
 				'label'       => esc_html__( 'WP Mail SMTP', 'wp-mail-smtp' ),
-				'description' => esc_html__( 'Read-only access to WP Mail SMTP email logs, statistics, and debug events.', 'wp-mail-smtp' ),
+				'description' => esc_html__( 'Access to WP Mail SMTP email logs, statistics, debug events and settings.', 'wp-mail-smtp' ),
 			]
 		);
 	}
@@ -153,7 +170,7 @@ class AbilityRegistrar {
 
 			$ability = new $class();
 
-			if ( ! $ability instanceof AbilityInterface ) {
+			if ( ! $ability instanceof AbilityInterface || ! $this->is_ability_enabled( $ability ) ) {
 				continue;
 			}
 
@@ -180,5 +197,28 @@ class AbilityRegistrar {
 				]
 			);
 		}
+	}
+
+	/**
+	 * Whether an ability should be registered.
+	 *
+	 * @since 4.11.0
+	 *
+	 * @param AbilityInterface $ability Ability instance.
+	 *
+	 * @return bool
+	 */
+	private function is_ability_enabled( AbilityInterface $ability ) {
+
+		/**
+		 * Filters whether an ability is registered, for example to turn off a single write ability.
+		 *
+		 * @since 4.11.0
+		 *
+		 * @param bool             $enabled Whether the ability is registered. Default true.
+		 * @param string           $name    Ability slug without the namespace, for example "send-test-email".
+		 * @param AbilityInterface $ability Ability instance.
+		 */
+		return (bool) apply_filters( 'wp_mail_smtp_abilities_ability_registrar_is_ability_enabled', true, $ability->get_name(), $ability );
 	}
 }

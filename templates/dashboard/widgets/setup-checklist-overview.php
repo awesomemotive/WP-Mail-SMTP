@@ -7,7 +7,7 @@
  *
  * @var array  $sections      Checklist sections, each with `title`, `is_complete`, `hidden_count`
  *                             (steps hidden by truncation), and truncated `items` (item
- *                             view-models with `title`, `url`, `is_complete`).
+ *                             view-models with `id`, `title`, `url`, `control`, `is_complete`).
  * @var string $checklist_url Full Setup Checklist page URL.
  */
 
@@ -47,9 +47,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 						esc_html( $item['title'] )
 					);
 					?>
-					<li class="wpms-dashboard-checklist-overview-item">
+					<li class="wpms-dashboard-checklist-overview-item"<?php echo empty( $item['feature'] ) ? '' : ' data-prop-feature="' . esc_attr( $item['feature'] ) . '"'; ?><?php echo empty( $item['mailer'] ) ? '' : ' data-prop-mailer="' . esc_attr( $item['mailer'] ) . '"'; ?><?php echo empty( $item['plugin'] ) ? '' : ' data-prop-plugin="' . esc_attr( $item['plugin'] ) . '"'; ?>>
 						<?php if ( $item_url !== '' ) : ?>
-							<a class="<?php echo esc_attr( $item_classes ); ?>" href="<?php echo esc_url( $item_url ); ?>"><?php echo wp_kses_post( $item_body ); ?></a>
+							<a class="<?php echo esc_attr( $item_classes ); ?>" href="<?php echo esc_url( $item_url ); ?>"<?php echo empty( $item['control'] ) ? '' : ' data-control="' . esc_attr( $item['control'] ) . '"'; ?>><?php echo wp_kses_post( $item_body ); ?></a>
 						<?php else : ?>
 							<span class="<?php echo esc_attr( $item_classes ); ?>"><?php echo wp_kses_post( $item_body ); ?></span>
 						<?php endif; ?>
@@ -73,7 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 <?php endforeach; ?>
 <div class="wpms-dashboard-checklist-overview-footer">
-	<a class="wpms-text-link wpms-text-link--arrow wpms-text-link--md" href="<?php echo esc_url( $checklist_url ); ?>">
+	<a class="wpms-text-link wpms-text-link--arrow wpms-text-link--md" href="<?php echo esc_url( $checklist_url ); ?>" data-control="view_setup_checklist">
 		<span class="wpms-text-link__label"><?php esc_html_e( 'View Complete Setup Checklist', 'wp-mail-smtp' ); ?></span>
 		<i class="wpms-text-link__icon wpms:icon-[fa6-solid--arrow-right] wpms:w-[14px] wpms:h-[14px]" aria-hidden="true"></i>
 	</a>
